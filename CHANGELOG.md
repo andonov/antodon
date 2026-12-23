@@ -9,6 +9,8 @@ The first public release:
 - **Detection:** Sigma rules over OCSF events (journald, nginx, the kernel's
   firewall log, Postfix, Dovecot), coordinated-attack detection, indicators
   of compromise, rules in shadow before they act.
+- **Recurring attackers:** actors recognised across addresses and waves, and
+  the indicators of where they come from (download servers, scanners).
 - **Response:** blocks of addresses and /24 ranges in Antodon's own nftables
   table through a privileged helper; lock-out protection, a rate guard with a
   separate budget for floods, a kill switch, holds, approvals.

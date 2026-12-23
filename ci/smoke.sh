@@ -105,6 +105,8 @@ if ! out=$(cli frobnicate 2>&1) && grep -q "^usage: antodon" <<<"$out"; then
 check 200 /antodon "$TOKEN"
 # the Averato Messenger: its API takes only its own keys; the owner's chat with the host
 check 401 /averato-agent/v1/agents/os-linux
+# attackers recognised across addresses (none yet on a fresh node)
+check 200 /api/v1/actors "$TOKEN"
 # the configuration baseline answers (no helper here: its error says so)
 check 200 /api/v1/posture "$TOKEN"
 if out=$(cli messenger 2>&1) && grep -q "messenger pair <code>" <<<"$out"; then

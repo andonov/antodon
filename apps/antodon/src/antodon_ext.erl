@@ -52,7 +52,7 @@ extension() ->
       %% the console's API under /api/v1/ too (/api/v1/overview, /api/v1/findings/...)
       v1_paths => [{W, <<"/api/antodon/", W/binary>>}
                    || W <- [<<"overview">>, <<"findings">>, <<"events">>, <<"firewall">>, <<"guard">>, <<"audit">>,
-                            <<"owner">>, <<"netaudit">>, <<"knock">>, <<"integrity">>, <<"system">>, <<"fleet">>, <<"rules">>, <<"posture">>]],
+                            <<"owner">>, <<"netaudit">>, <<"knock">>, <<"integrity">>, <<"system">>, <<"fleet">>, <<"rules">>, <<"posture">>, <<"actors">>]],
       %% once an owner exists, a browser without a session signs in as the owner
       sign_in => {?MODULE, sign_in},
       event_handlers => [{?MODULE, event}]}.

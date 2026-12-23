@@ -78,6 +78,7 @@ usage() ->
       "               | events [--ip A] [--user U] [--text W] [--minutes N] | verify-audit | setup\n"
       "               | firewall-audit [--run] [--chains]\n"
       "               | knock [key] | knock <peer> [--ssh-port N] | knock add <name> <key> [host[:port]] [from=..] [ttl=..]\n"
+      "               | actors | actor <id>\n"
       "               | integrity [--run] | posture [--run] | posture accept <fact>... | posture accept --all\n"
       "               | messenger | messenger pair <code> | messenger key <person> | messenger revoke <id> | messenger all <id>">>.
 
@@ -323,6 +324,32 @@ command([<<"knock">>, Peer | Rest], O) ->
                     Peer, <<"'s knock-peers, its knock_port set, the clocks within 30 s?">>]),
             1
     end;
+%% attackers recognised by what they do, across addresses
+command([<<"actors">>], O) ->
+    case maps:get(<<"actors">>, get(O, "/api/v1/actors"), []) of
+        [] -> out(O, <<"No attacker recognised yet across addresses.">>);
+        As ->
+            out(O, <<"actor   waves  addresses  last seen             what it does">>),
+            [out(O, [pad(maps:get(<<"id">>, A), 8), pad(int(maps:get(<<"waves">>, A)), 7), pad(int(maps:get(<<"addresses">>, A)), 11),
+                     pad(time(maps:get(<<"last">>, A)), 22), actor_line(maps:get(<<"summary">>, A, #{}))]) || A <- As]
+    end,
+    0;
+command([<<"actor">>, Id], O) ->
+    A = get(O, "/api/v1/actors/" ++ to_list(Id)),
+    S = maps:get(<<"summary">>, A, #{}),
+    out(O, [<<"Attacker ">>, Id, <<": ">>, int(maps:get(<<"waves">>, A)), <<" wave(s), ">>, int(maps:get(<<"addresses">>, A)),
+            <<" addresses, first seen ">>, time(maps:get(<<"first">>, A)), <<", last ">>, time(maps:get(<<"last">>, A))]),
+    out(O, [<<"  does: ">>, actor_line(S)]),
+    [out(O, [<<"  wave ">>, int(N), <<": ">>, time(maps:get(<<"start">>, W)), <<" to ">>, time(maps:get(<<"last">>, W)), <<", ">>,
+             int(maps:get(<<"addresses">>, W)), <<" new address(es)">>])
+     || {N, W} <- lists:enumerate(maps:get(<<"wave_list">>, A, []))],
+    out(O, <<"\nWhere it points to (one server cannot see past the address that reaches it: indicators, not an origin):">>),
+    case maps:get(<<"sources">>, A, []) of
+        [] -> out(O, <<"  nothing yet">>);
+        Srcs -> [out(O, [<<"  ">>, pad(maps:get(<<"confidence">>, X), 8), pad(maps:get(<<"kind">>, X), 17), to_bin(maps:get(<<"value">>, X)),
+                         <<"  (">>, maps:get(<<"why">>, X), <<")">>]) || X <- Srcs]
+    end,
+    0;
 %% the configuration against its accepted baseline
 command([<<"posture">>, <<"accept">> | Facts], O) ->
     Body = case Facts of
@@ -730,3 +757,9 @@ run_cmd(Cmd) ->
         nomatch -> {error, Out};
         _ -> ok
     end.
+
+actor_line(S) ->
+    Parts = [case maps:get(<<"users">>, S, []) of [] -> []; U -> [[<<"users ">>, lists:join(<<",">>, lists:sublist(U, 4))]] end,
+             case maps:get(<<"paths">>, S, []) of [] -> []; P -> [[<<"paths ">>, lists:join(<<",">>, lists:sublist(P, 3))]] end,
+             case maps:get(<<"ports">>, S, []) of [] -> []; Ps -> [[<<"ports ">>, lists:join(<<",">>, [int(X) || X <- lists:sublist(Ps, 6)])]] end],
+    lists:join(<<"; ">>, lists:append(Parts)).

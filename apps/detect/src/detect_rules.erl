@@ -132,6 +132,7 @@ match_event(E, #{rules := Rs, correlations := Cs, quiet := Q, corr_state := CS} 
     S1 = lists:foldl(fun(Id, Acc) -> case maps:is_key(Id, Q) of true -> count(Id, Acc); false -> Acc end end,
                      S#{corr_state := CS1}, Matched),
     [detect_campaign:observe(K, Ev, maps:get(replay, S, false)) || {K, Ev} <- Attempts],
+    [detect_actors:observe(K, Ev, maps:get(replay, S, false)) || {K, Ev} <- Attempts],
     ok = detect_flows:observe(E),
     lists:foldl(fun({R, H}, Acc) -> hit(R, H, Acc) end, S1, Hits).
 

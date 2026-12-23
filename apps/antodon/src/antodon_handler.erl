@@ -138,6 +138,14 @@ handle(<<"GET">>, <<"posture">>, undefined, undefined, Req) ->
         undefined -> reply(503, #{error => <<"the configuration baseline is not running">>}, Req);
         _ -> reply(200, safe(fun posture:status/0, #{}), Req)
     end;
+%% attackers recognised by what they do across addresses (detect_actors)
+handle(<<"GET">>, <<"actors">>, undefined, undefined, Req) ->
+    reply(200, #{actors => safe(fun detect_actors:actors/0, [])}, Req);
+handle(<<"GET">>, <<"actors">>, Id, undefined, Req) when is_binary(Id) ->
+    case safe(fun() -> detect_actors:actor(Id) end, not_found) of
+        {ok, A} -> reply(200, A, Req);
+        not_found -> reply(404, #{error => <<"no such actor">>}, Req)
+    end;
 handle(<<"GET">>, <<"integrity">>, undefined, undefined, Req) ->
     case safe(fun integrity:last/0, none) of
         {ok, R} -> reply(200, R, Req);

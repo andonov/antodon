@@ -19,6 +19,7 @@ optionally a Messenger companion in Go, built on
 | | |
 |---|---|
 | **Detection** | Sigma rules over OCSF events from journald, nginx, the kernel's firewall log, Postfix and Dovecot: SSH, mail and web login brute force and sprays, web scans, port scans, VPN probes, HTTP floods; coordinated attacks (one password list, one network, a surge); indicators of compromise ([blocking-attackers](docs/blocking-attackers.md)) |
+| **Recurring attackers** | an attacker recognised by what it does (its user names, paths, ports, rhythm, tools), not its address: the same actor back weeks later from new addresses, its new addresses blocked at once; and what points to its source (its download servers, its scanners) ([actors](docs/actors.md)) |
 | **Response** | blocks an address or a whole /24 in its own nftables table, with lock-out protection (never the owner's own session or never-block list), a rate guard, a kill switch, holds per component, and approvals for what the policy does not make automatic |
 | **Integrity** | the files an attacker changes to stay, and system programs against their packages' checksums ([integrity](docs/integrity.md)) |
 | **Configuration** | a baseline of ports, containers, SSH settings, privileged accounts, setuid programs and updates, and its drift; the permissions of what matters against a policy ([posture](docs/posture.md)) |

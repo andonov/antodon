@@ -14,6 +14,8 @@ init([]) ->
              restart => permanent, shutdown => 5000, type => worker},
            #{id => detect_ioc, start => {detect_ioc, start_link, []},
              restart => permanent, shutdown => 5000, type => worker},
+           #{id => detect_actors, start => {detect_actors, start_link, []},
+             restart => permanent, shutdown => 5000, type => worker},
            #{id => detect_flows, start => {detect_flows, start_link, []},
              restart => permanent, shutdown => 5000, type => worker},
            #{id => detect_stage, start => {detect_stage, start_link, []},
