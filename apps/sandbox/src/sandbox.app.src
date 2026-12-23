@@ -1,0 +1,44 @@
+{application, sandbox, [
+    {description, "Isolated code runs for eagent (alcove: Linux namespaces, chroot, rlimits, seccomp)"},
+    {vsn, "0.1.0"},
+    {registered, [sandbox_sup, sandbox_manager]},
+    {mod, {sandbox_app, []}},
+    {applications, [kernel, stdlib, crypto, jsx, alcove]},
+    {env, [
+        %% false: the app starts, but every run answers {error, sandbox_disabled}.
+        %% SANDBOX_ENABLED=false overrides.
+        {enabled, true},
+
+        %% The runtime root each run is chrooted into (built into the image,
+        %% see the Dockerfile). Read-only for the runs except work/<id>.
+        %% SANDBOX_ROOT overrides.
+        {root, "/opt/sandbox/root"},
+
+        %% Runs at the same time; more answer {error, busy}.
+        {max_running, 8},
+
+        %% Persistent sandboxes (create/3) are removed after this long unused.
+        {idle_ms, 1800000},
+
+        %% Per-run limits, overridable per request up to max_limits.
+        {default_limits, #{
+            memory_mb       => 256,      %% RLIMIT_AS
+            max_procs       => 32,       %% RLIMIT_NPROC (this run's processes)
+            max_files       => 64,       %% RLIMIT_NOFILE
+            max_filesize_kb => 4096,     %% RLIMIT_FSIZE
+            cpu_time_sec    => 30,       %% RLIMIT_CPU
+            wall_time_ms    => 60000,    %% killed after this
+            max_output_kb   => 1024      %% stdout + stderr kept; killed beyond
+        }},
+        {max_limits, #{
+            memory_mb       => 2048,
+            max_procs       => 256,
+            max_files       => 1024,
+            max_filesize_kb => 65536,
+            cpu_time_sec    => 300,
+            wall_time_ms    => 600000,
+            max_output_kb   => 8192
+        }}
+    ]},
+    {licenses, ["Apache-2.0", "MIT"]}
+]}.

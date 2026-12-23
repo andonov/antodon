@@ -1,0 +1,90 @@
+{
+ "id": "os-linux",
+ "version": 1,
+ "profile": {
+  "id": "os-linux",
+  "name": "Ubuntu (kernel and OS)",
+  "kind": "software",
+  "description": "The operating system: new processes, processes running as root.",
+  "instructions": "You watch one component of this Ubuntu server for Antodon. Answer from the data your tools return, never from guesses; give numbers with their time span. You never change the system yourself: an action is a request (request_action) that waits for the owner unless the owner made it automatic. For the OS: what matters is what is new and unusual: programs started from /tmp, /var/tmp or /dev/shm, shells started by services, and bursts of root processes.",
+  "metrics": [
+   {
+    "name": "new_processes_per_min",
+    "unit": "processes/min",
+    "min": 0,
+    "max": 600,
+    "description": "Processes started in the last minute"
+   },
+   {
+    "name": "new_root_processes_per_min",
+    "unit": "processes/min",
+    "min": 0,
+    "max": 200,
+    "description": "Processes started as root in the last minute"
+   }
+  ],
+  "tools": [
+   "device_metrics",
+   "events_query",
+   "ioc_lookup",
+   "firewall_state"
+  ],
+  "criticality": 2,
+  "exposure": "local",
+  "response_policy": {
+   "automatic": []
+  },
+  "depends_on": [],
+  "monitor": {
+   "enabled": true,
+   "every_minutes": 5,
+   "window_minutes": 15,
+   "checks": [
+    "routine security check of os-linux"
+   ],
+   "cooldown_minutes": 60,
+   "judge": "window"
+  },
+  "explanations": {
+   "abnormal:new_processes_per_min": "{name}: {value} new processes in a minute; normal is {range}.{readings}\n\nBuilds, package updates and cron jobs start many processes. A burst at an unusual time, or from an unusual parent, deserves a look: Events, kind Processes.",
+   "abnormal:new_root_processes_per_min": "{name}: {value} processes started as root in a minute; normal is {range}.{readings}\n\nUpdates and system services run as root; an unexpected burst can also be a privilege escalation. Events, kind Processes, shows their command lines."
+  }
+ },
+ "seeds": [
+  {
+   "seed_id": "os-linux.routine_check",
+   "version": 1,
+   "example": "routine security check of os-linux",
+   "steps": [
+    {
+     "tool": "device_metrics",
+     "args": {
+      "operation": "summary",
+      "device": "os-linux",
+      "metric": "new_processes_per_min"
+     }
+    },
+    {
+     "tool": "device_metrics",
+     "args": {
+      "operation": "summary",
+      "device": "os-linux",
+      "metric": "new_root_processes_per_min"
+     }
+    }
+   ]
+  }
+ ],
+ "golden": [
+  {
+   "id": "os-routine",
+   "question": "routine security check of os-linux",
+   "checks": [
+    {
+     "type": "contains",
+     "text": "new_processes_per_min"
+    }
+   ]
+  }
+ ]
+}

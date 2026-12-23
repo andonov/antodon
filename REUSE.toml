@@ -1,0 +1,77 @@
+# Licensing of every file in the repository (https://reuse.software).
+# New files carry their own SPDX header; these annotations cover the tree
+# imported from eagent. When several annotations match a file, the last
+# one wins. Copyright holders: see docs/functional-spec.md §16 (LIC-01).
+version = 1
+
+# Everything not listed below: Antodon's own work.
+[[annotations]]
+path = "**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 The Antodon authors"
+SPDX-License-Identifier = "Apache-2.0"
+
+# eagent's build, configuration and CI files.
+[[annotations]]
+path = [".dockerignore", ".gitignore", ".gitea/**", "Dockerfile", "Makefile",
+        "rebar.config", "rebar.lock", "run.sh", "config/**", "ci/**", "docker/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = ["2026 The Antodon authors", "2026 Quanterall"]
+SPDX-License-Identifier = "Apache-2.0"
+
+# eagent's applications (eagent 0.5.0 and later: Apache-2.0, Copyright
+# Quanterall; see NOTICE). eagent started from arthurcolle/agents.erl (MIT);
+# its notice is kept for the code that may derive from it.
+[[annotations]]
+path = "apps/**"
+precedence = "closest"
+SPDX-FileCopyrightText = ["2026 The Antodon authors", "2026 Quanterall",
+                          "2024 Arthur M. Collé"]
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+# eagent's files outside the applications, taken unchanged with eagent 0.5.0:
+# its documents, examples and tools (Apache-2.0).
+[[annotations]]
+path = ["docs/eagent-changelog.md", "compose.yml", ".env.example",
+        "charter/**", "examples/**", "tools/**", "ci/browser/**", "ci/live/**", "ci/check_examples.sh",
+        "docs/BENCHMARK.md", "docs/FVLLMP.md", "docs/HISTORY.md", "docs/owners-guide.md", "docs/ROADMAP.md",
+        "docs/STEM.md", "docs/examples/**", "docs/img/**", "docs/internal/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Quanterall"
+SPDX-License-Identifier = "Apache-2.0"
+
+# eSE, the eagent Swarm Engine, vendored unchanged (git subtree, apps/ese).
+[[annotations]]
+path = "apps/ese/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Quanterall"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Our pull requests to eAgent, as patches against its code.
+[[annotations]]
+path = "docs/upstream/patches/**"
+precedence = "closest"
+SPDX-FileCopyrightText = ["2026 Quanterall", "2026 The Antodon authors"]
+SPDX-License-Identifier = "Apache-2.0"
+
+# BeamAI's MCP client, copied with marked changes (apps/tools/NOTICE).
+[[annotations]]
+path = ["apps/tools/src/beamai/**", "apps/tools/include/beamai_mcp.hrl",
+        "apps/tools/LICENSE-beamai", "apps/tools/NOTICE"]
+precedence = "closest"
+SPDX-FileCopyrightText = ["The BeamAI authors", "2026 The eagent authors"]
+SPDX-License-Identifier = "Apache-2.0"
+
+# OCSF schema snapshot (classes and objects Antodon uses), from schema.ocsf.io.
+[[annotations]]
+path = "apps/ocsf/priv/ocsf-*.json"
+precedence = "closest"
+SPDX-FileCopyrightText = "The OCSF authors"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Threat indicator snapshots: their sources' data under their own terms.
+[[annotations]]
+path = "apps/detect/priv/ioc/abuse-ch-feodo.json"
+precedence = "closest"
+SPDX-FileCopyrightText = "abuse.ch"
+SPDX-License-Identifier = "CC0-1.0"

@@ -1,0 +1,13 @@
+{application, audit, [
+    {description,  "Antodon's audit log: hash-chained, synced, verified"},
+    {vsn,          "0.1.0"},
+    {registered,   [audit_sup, audit_log]},
+    {mod,          {audit_app, []}},
+    {applications, [kernel, stdlib, crypto]},
+    {env, [
+        %% dir: where audit.LOG lives (else ANTODON_AUDIT_DIR); without
+        %% either the audit log does not start (tests)
+    ]},
+    {modules, []},
+    {licenses, ["Apache-2.0"]}
+]}.

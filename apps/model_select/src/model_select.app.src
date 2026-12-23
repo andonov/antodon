@@ -1,0 +1,18 @@
+%% model_select: eAgent's own choice of a model, optional since the model
+%% became a product's choice (models:endpoint/2, docs/design/model-endpoint.md).
+%% Model selection (llm_selector, model_selection_strategy), local runtimes
+%% (local_runtime_manager, local_model_registry, hardware_detector) and cost
+%% tracking (cost_tracker, realtime_pricing). In the eagent release; not in
+%% eagent_core. Without it an instance's agent calls the configured endpoint
+%% (VLLM_*), or the product's policy's.
+{application, model_select,
+ [{description, "Model selection, local runtimes and cost tracking: eAgent's own choice of a model"},
+  {vsn, "0.8.0"},
+  {registered, [model_select_sup, hardware_detector, local_runtime_manager, model_selection_strategy,
+                llm_selector, cost_tracker, realtime_pricing]},
+  {mod, {model_select_app, []}},
+  {applications, [kernel, stdlib, inets, ssl, models]},
+  {env, []},
+  {modules, []},
+  {licenses, ["Apache-2.0"]}
+ ]}.

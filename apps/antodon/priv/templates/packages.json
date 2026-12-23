@@ -1,0 +1,91 @@
+{
+ "id": "packages",
+ "version": 1,
+ "profile": {
+  "id": "packages",
+  "name": "Installed software",
+  "kind": "software",
+  "description": "Packages installed, upgraded or removed (dpkg and snap).",
+  "instructions": "You watch one component of this Ubuntu server for Antodon. Answer from the data your tools return, never from guesses; give numbers with their time span. You never change the system yourself: an action is a request (request_action) that waits for the owner unless the owner made it automatic. For packages: changes are normal during updates. An unexpected install (nmap, netcat, a compiler, an unknown snap) on a server that does not need it is worth asking about.",
+  "metrics": [
+   {
+    "name": "packages_changed_per_day",
+    "unit": "changes/day",
+    "min": 0,
+    "max": 50,
+    "description": "Packages installed, upgraded or removed in the last day"
+   }
+  ],
+  "tools": [
+   "device_metrics",
+   "events_query",
+   "ioc_lookup",
+   "firewall_state"
+  ],
+  "criticality": 3,
+  "exposure": "local",
+  "response_policy": {
+   "automatic": []
+  },
+  "depends_on": [
+   "os-linux"
+  ],
+  "monitor": {
+   "enabled": true,
+   "every_minutes": 60,
+   "window_minutes": 15,
+   "checks": [
+    "routine security check of packages"
+   ],
+   "cooldown_minutes": 60,
+   "judge": "window"
+  },
+  "explanations": {
+   "abnormal:packages_changed_per_day": "{name}: {value} package changes in the last day; normal is {range}.{readings}\n\nA release upgrade or a large update changes many packages. Otherwise look at what was installed: Events, kind Packages."
+  }
+ },
+ "seeds": [
+  {
+   "seed_id": "packages.routine_check",
+   "version": 1,
+   "example": "routine security check of packages",
+   "steps": [
+    {
+     "tool": "device_metrics",
+     "args": {
+      "operation": "summary",
+      "device": "packages",
+      "metric": "packages_changed_per_day"
+     }
+    }
+   ]
+  },
+  {
+   "seed_id": "packages.recent",
+   "version": 1,
+   "example": "package changes in the last 7 days",
+   "steps": [
+    {
+     "tool": "events_query",
+     "args": {
+      "minutes": 10080,
+      "limit": 100,
+      "class": "package"
+     }
+    }
+   ]
+  }
+ ],
+ "golden": [
+  {
+   "id": "packages-routine",
+   "question": "routine security check of packages",
+   "checks": [
+    {
+     "type": "contains",
+     "text": "packages_changed_per_day"
+    }
+   ]
+  }
+ ]
+}

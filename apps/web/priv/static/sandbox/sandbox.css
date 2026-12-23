@@ -1,0 +1,59 @@
+/* sandbox page — on top of fvllmp-dashboard.css (dark only, like /eagents) */
+.fvd .status-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.fvd .right { margin-left: auto; }
+.fvd .dim { color: var(--text-dim); font-weight: normal; }
+.fvd .small { font-size: .8rem; }
+
+.fvd .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+@media (max-width: 900px) { .fvd .layout { grid-template-columns: minmax(0, 1fr); } }
+.fvd .layout .card { margin: 0; min-width: 0; }
+
+.fvd .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.fvd .toolbar label { display: flex; align-items: center; gap: 6px; color: var(--text-dim); font-size: .85rem; }
+.fvd .toolbar .check { gap: 4px; }
+.fvd .toolbar button { margin-left: auto; min-width: 80px; }
+
+.fvd #code {
+  width: 100%; min-height: 300px; resize: vertical;
+  font-family: var(--mono); font-size: .85rem; line-height: 1.45;
+  background: var(--code-bg); tab-size: 4;
+}
+
+.fvd .limits { margin-top: 10px; font-size: .85rem; }
+.fvd .limits summary { cursor: pointer; color: var(--text-dim); }
+.fvd .limits-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
+.fvd .limits-grid label { display: flex; flex-direction: column; gap: 3px; color: var(--text-dim); }
+.fvd .limits-grid input { width: 100%; }
+
+.fvd .out-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.fvd .out-head h2 { margin: 0; }
+.fvd .out {
+  margin: 0; min-height: 300px; max-height: 520px; overflow: auto;
+  white-space: pre-wrap; word-break: break-word; font-size: .82rem;
+}
+.fvd .out .err { color: var(--err); }
+.fvd .out .sys { color: var(--text-faint); }
+.fvd #example-out { min-height: 0; margin-top: 10px; }
+
+.fvd .examples { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.fvd .example {
+  border: 1px solid var(--border); border-radius: 6px; padding: 10px;
+  display: flex; flex-direction: column; gap: 6px; background: var(--bg);
+}
+.fvd .example h3 { margin: 0; font-size: .92rem; }
+.fvd .example p { margin: 0; color: var(--text-dim); font-size: .8rem; flex: 1; }
+.fvd .example .row { display: flex; align-items: center; gap: 8px; }
+.fvd .example .row .lang { color: var(--text-faint); font-family: var(--mono); font-size: .75rem; }
+.fvd .example .row button { margin-left: auto; }
+
+.fvd .runs { width: 100%; }
+.fvd .runs td, .fvd .runs th { font-size: .82rem; }
+.fvd .runs button { padding: 2px 8px; font-size: .75rem; }
+
+.fvd .isolation ul { margin: 0; padding-left: 18px; color: var(--text-dim); font-size: .85rem; line-height: 1.6; }
+
+/* the pages' shared navigation */
+.fvd .topnav { display: flex; gap: 16px; margin: 0 0 10px; font-size: .85rem; }
+.fvd .topnav a { color: var(--text-dim); text-decoration: none; }
+.fvd .topnav a[aria-current="page"] { color: var(--text); font-weight: 600; }
+.fvd .topnav a:hover { color: var(--accent); }

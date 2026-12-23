@@ -1,0 +1,65 @@
+{
+ "source": "abuse.ch Feodo Tracker",
+ "licence": "CC0-1.0",
+ "url": "https://feodotracker.abuse.ch/downloads/ipblocklist.json",
+ "terms": "https://abuse.ch/terms-of-use/ (3.4: Feodo Tracker data free for commercial and non-commercial use, CC0)",
+ "generated": "2026-10-26T00:00:00Z",
+ "description": "Botnet command-and-control servers. Snapshot shipped with the package in R0; signed bundles refresh it from R1.",
+ "indicators": [
+  {
+   "type": "ip",
+   "value": "162.243.103.246",
+   "confidence": 60,
+   "expires": "2026-12-25T00:00:00Z",
+   "tags": [
+    "botnet_cc",
+    "emotet",
+    "port:8080"
+   ]
+  },
+  {
+   "type": "ip",
+   "value": "50.16.16.211",
+   "confidence": 90,
+   "expires": "2026-12-25T00:00:00Z",
+   "tags": [
+    "botnet_cc",
+    "qakbot",
+    "port:443"
+   ]
+  },
+  {
+   "type": "ip",
+   "value": "34.204.119.63",
+   "confidence": 60,
+   "expires": "2026-12-25T00:00:00Z",
+   "tags": [
+    "botnet_cc",
+    "qakbot",
+    "port:443"
+   ]
+  },
+  {
+   "type": "ip",
+   "value": "178.62.3.223",
+   "confidence": 60,
+   "expires": "2026-12-25T00:00:00Z",
+   "tags": [
+    "botnet_cc",
+    "qakbot",
+    "port:443"
+   ]
+  },
+  {
+   "type": "ip",
+   "value": "27.133.154.218",
+   "confidence": 60,
+   "expires": "2026-12-25T00:00:00Z",
+   "tags": [
+    "botnet_cc",
+    "qakbot",
+    "port:443"
+   ]
+  }
+ ]
+}

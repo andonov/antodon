@@ -1,0 +1,24 @@
+# The formal-check example: the quickstart and lean-check. Used with the quickstart's file (see up.sh):
+#   docker compose -f ../quickstart/compose.yml -f compose.yml ...
+# Paths here are relative to the quickstart's directory (the project's).
+services:
+  lean-check:
+    build: ../formal-check/lean
+    image: eagent-example-lean-check
+    volumes:
+      # lean-check reads its token from a file (up.sh writes it, with the same token as LEAN_CHECK_TOKEN)
+      - ../formal-check/lean-token:/run/secrets/lean_check_token:ro
+    networks: [lean]            # an internal network: no way out, nothing published on the host
+    mem_limit: 8g               # one worker holds Mathlib: about 3 GB
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+  eagent:
+    environment:
+      LEAN_CHECK_URL: http://lean-check:8530
+      LEAN_CHECK_TOKEN: ${LEAN_CHECK_TOKEN}
+      EAGENT_AGENT_TIMEOUT_MS: "1800000"   # proving takes rounds: a check, Lean's errors, a revision
+    networks: [default, lean]
+networks:
+  lean:
+    internal: true

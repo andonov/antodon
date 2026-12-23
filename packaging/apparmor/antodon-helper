@@ -1,0 +1,101 @@
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# AppArmor profile of Antodon's privileged helper (enforcing). It may:
+# talk on its Unix socket and through netlink, read its configuration,
+# sshd's configuration, /proc/net and utmp (to protect the owner's own
+# sessions), keep its state, and run nft. Nothing else.
+
+abi <abi/3.0>,
+
+include <tunables/global>
+
+# attach_disconnected: like the node, the helper runs in systemd's sandbox
+profile antodon-helper /usr/lib/antodon/bin/antodon-helper flags=(enforce, attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+
+  capability net_admin,
+
+  network unix stream,
+  network netlink raw,
+  network netlink dgram,
+
+  /usr/lib/antodon/bin/antodon-helper mr,
+
+  # configuration and state
+  /etc/antodon/helper.toml r,
+  /etc/antodon/never-block.list r,
+  /run/antodon/ rw,
+  /run/antodon/helper.sock rw,
+  /var/lib/antodon-helper/ rw,
+  /var/lib/antodon-helper/** rwk,
+
+  # the owner's live sessions (lock-out protection)
+  @{PROC}/net/tcp r,
+  @{PROC}/net/tcp6 r,
+  # /proc/net is /proc/self/net: the kernel checks the path it resolves to
+  # (found on the first real install: the helper saw no SSH sessions)
+  @{PROC}/@{pid}/net/tcp r,
+  @{PROC}/@{pid}/net/tcp6 r,
+  # /proc itself, listed to find sshd's listening sockets
+  @{PROC}/ r,
+  @{PROC}/[0-9]*/comm r,
+  # its own process, seen by one of its threads, resolves per thread
+  @{PROC}/[0-9]*/task/[0-9]*/comm r,
+  @{PROC}/[0-9]*/fd/ r,
+  /{,var/}run/utmp r,
+  /etc/ssh/sshd_config r,
+  /etc/ssh/sshd_config.d/ r,
+  /etc/ssh/sshd_config.d/*.conf r,
+  /{usr/,}lib/systemd/system/ssh.socket r,
+  /etc/systemd/system/ssh.socket r,
+  /etc/systemd/system/ssh.socket.d/ r,
+  /etc/systemd/system/ssh.socket.d/*.conf r,
+
+  # nft runs inside this profile
+  /usr/sbin/nft ix,
+  # the firewall audit's read-only views (inspect.rs): iptables-nft rules,
+  # routes and addresses, the kernel's network settings, Docker's API
+  /usr/sbin/xtables-nft-multi ix,
+  /{usr/,}sbin/ip{,6}tables-nft-save ix,
+  /{usr/,}{s,}bin/ip ix,
+  /{,var/}run/xtables.lock rwk,
+  @{PROC}/sys/net/** r,
+  # connected VPN clients are never blocked (sessions.rs vpn_peers)
+  /etc/openvpn/server/*status*.log r,
+  /run/openvpn-server/ r,
+  /run/openvpn-server/*status* r,
+  /var/log/openvpn/*status*.log r,
+  # the integrity checks (files.rs file_states): read only, the watched files
+  capability dac_read_search,
+  /etc/{passwd,group,shadow,gshadow,sudoers,crontab,rc.local,profile,bash.bashrc,environment} r,
+  /etc/{ld.so.preload,ld.so.conf,nsswitch.conf,hosts,hosts.allow,hosts.deny,nftables.conf} r,
+  /etc/{sudoers.d,cron.d,cron.hourly,cron.daily,cron.weekly,cron.monthly,profile.d,ld.so.conf.d,pam.d,update-motd.d}/ r,
+  /etc/{sudoers.d,cron.d,cron.hourly,cron.daily,cron.weekly,cron.monthly,profile.d,ld.so.conf.d,pam.d,update-motd.d}/* r,
+  /etc/ssh/ r,
+  /etc/ssh/ssh_host_*_key.pub r,
+  /etc/systemd/system/ r,
+  /etc/systemd/system/** r,
+  /etc/security/{access,limits}.conf r,
+  /etc/iptables/rules.v{4,6} r,
+  /etc/ufw/{user,user6,before,before6}.rules r,
+  /etc/default/ufw r,
+  /etc/antodon/ r,
+  /etc/antodon/* r,
+  /root/ r,
+  /root/.ssh/ r,
+  /root/.ssh/authorized_keys{,2} r,
+  /root/.{bashrc,profile} r,
+  /home/ r,
+  /home/*/ r,
+  /home/*/.ssh/ r,
+  /home/*/.ssh/authorized_keys{,2} r,
+  /var/spool/cron/crontabs/ r,
+  /var/spool/cron/crontabs/* r,
+  @{PROC}/@{pid}/net/ip{,6}_tables_names r,
+  /{,var/}run/docker.sock rw,
+  /etc/iproute2/** r,
+  /usr/share/iproute2/** r,
+  /etc/nftables.conf r,
+}

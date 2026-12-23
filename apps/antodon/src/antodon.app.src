@@ -1,0 +1,15 @@
+{application, antodon, [
+    {description,  "Antodon: component templates and first-start setup"},
+    {vsn,          "0.1.0"},
+    {registered,   [antodon_sup, antodon_owner]},
+    {mod,          {antodon_app, []}},
+    %% the component agents need the agents, and content loads first
+    {applications, [kernel, stdlib, cowboy, audit, agents, web, detect, respond]},
+    {env, [
+        %% setup_at_start: make the component agents at start (true)
+        {setup_at_start, true}
+        %% password_rounds: PBKDF2 rounds for the owner's password (600000)
+    ]},
+    {modules, []},
+    {licenses, ["Apache-2.0"]}
+]}.

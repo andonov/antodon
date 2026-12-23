@@ -1,0 +1,347 @@
+#!/usr/bin/env escript
+%% -*- erlang -*-
+%%! +sbtu +A1
+%% eagent-doc: an instance's documents at the terminal (create, search, read,
+%% edit), on eagent's documents API (/api/v1/knowledge/:domain/docs). The
+%% prompt's /doc commands run it; it also runs on its own:
+%%
+%%   eagent-doc [-i <instance> | -d <domain>] <command> [args]
+%%
+%% Configuration as the prompt's (tools/cli/eagent): EAGENT_URL (default
+%% http://127.0.0.1:8080), the token from EAGENT_TOKEN_FILE (default
+%% ~/.config/eagent/token), else EAGENT_TOKEN; ~/.config/eagent/cli.env may
+%% set them; EAGENT_INSTANCE is the instance without -i. Erlang/OTP 27 only
+%% (httpc, json): no other dependency.
+-mode(compile).
+
+-define(USAGE, "eagent-doc [-i <instance> | -d <domain>] <command> [args]
+
+  list [tag]                          the documents, newest change first
+  search <words ...>                  the best documents for them: by words, and by meaning
+  show <doc> [-s <heading>] [-v <n>]  the text: all of it, one section, or an earlier version
+  new <title> [file]                  a new Markdown document: from the file, or typed (end with a lone \".\")
+  upload <file> [doc]                 a file (.md, .txt, .docx, .pdf) as a new document, or a new version of <doc>
+  edit <doc> [-m <note>]              in $EDITOR; saved as a new version, unless someone saved one meanwhile
+  section <doc> <heading> [file]      the section's body rewritten: from the file, or typed
+  replace <doc> <find> <with> [--all] a passage replaced (it must occur once, or --all)
+  append <doc> <text> [-s <heading>]  text added at the end, or at the end of a section
+  tag <doc> <tag,tag,...>             its tags
+  versions <doc>                      its versions, newest first
+  restore <doc> <n>                   version n saved again as the newest
+  delete <doc>
+
+  Edits take -m <note>: why, kept with the version.").
+
+main(Args) ->
+    try run(Args) of
+        _ -> halt(0)
+    catch
+        throw:{usage, Msg} -> io:format(standard_error, "~ts~n~n~s~n", [Msg, ?USAGE]), halt(2);
+        throw:{fail, Msg} -> io:format(standard_error, "eagent-doc: ~ts~n", [Msg]), halt(1)
+    end.
+
+run(Args0) ->
+    ok = io:setopts(standard_io, [{encoding, unicode}]),
+    ok = io:setopts(standard_error, [{encoding, unicode}]),
+    {ok, _} = application:ensure_all_started(inets),
+    {Where, Args1} = where(Args0, os:getenv("EAGENT_INSTANCE")),
+    {Opts, Args} = opts(Args1, #{}, []),
+    Cfg = settings(),
+    _ = case maps:get(url, Cfg) of "https" ++ _ -> application:ensure_all_started(ssl); _ -> ok end,
+    case Args of
+        [] -> throw({usage, "a command is needed"});
+        ["help" | _] -> io:format("~s~n", [?USAGE]);
+        [Cmd | Rest] -> command(Cmd, Rest, Opts, Cfg#{domain => fun() -> domain(Where, Cfg) end})
+    end.
+
+where(["-i", I | Rest], _) -> {{instance, I}, Rest};
+where(["-d", D | Rest], _) -> {{domain, D}, Rest};
+where(Args, false) -> {none, Args};
+where(Args, "") -> {none, Args};
+where(Args, I) -> {{instance, I}, Args}.
+
+opts(["-s", H | T], O, Acc) -> opts(T, O#{section => H}, Acc);
+opts(["-v", V | T], O, Acc) -> opts(T, O#{version => int(V)}, Acc);
+opts(["-m", M | T], O, Acc) -> opts(T, O#{note => M}, Acc);
+opts(["--all" | T], O, Acc) -> opts(T, O#{all => true}, Acc);
+opts([A | T], O, Acc) -> opts(T, O, [A | Acc]);
+opts([], O, Acc) -> {O, lists:reverse(Acc)}.
+
+%% -- the commands ------------------------------------------------------------------------
+
+command("list", Args, _O, C) ->
+    Q = case Args of [Tag | _] -> "?" ++ uri_string:compose_query([{"tag", Tag}]); [] -> "" end,
+    #{<<"documents">> := Docs} = call(get, docs(C) ++ Q, C),
+    [io:format("~ts v~-3b ~ts  ~-16ts ~ts~ts~n",
+               [pad(maps:get(<<"id">>, D), 32), maps:get(<<"version">>, D), when_(maps:get(<<"updated_at">>, D)),
+                clip(maps:get(<<"updated_by">>, D), 16), maps:get(<<"title">>, D), tags(D)]) || D <- Docs],
+    Docs =:= [] andalso io:format("(no documents in ~ts)~n", [dom(C)]);
+command("search", [_ | _] = Words, _O, C) ->
+    Q = lists:join(" ", Words),
+    #{<<"results">> := Hits} = call(get, docs(C) ++ "?" ++ uri_string:compose_query([{"q", Q}, {"k", "8"}]), C),
+    [io:format("~s  ~ts~ts  ~s~n   ~ts~n",
+               [dim(io_lib:format("~.2f", [float(maps:get(<<"score">>, H))])), maps:get(<<"id">>, H),
+                case maps:get(<<"section">>, H, null) of null -> ""; S -> [" § ", S] end,
+                dim(maps:get(<<"match">>, H)), clip(maps:get(<<"snippet">>, H), 300)]) || H <- Hits],
+    Hits =:= [] andalso io:format("(nothing found)~n");
+command("show", [Doc], O, C) ->
+    Q = [{"section", S} || S <- [maps:get(section, O, undefined)], S =/= undefined] ++
+        [{"version", integer_to_list(V)} || V <- [maps:get(version, O, undefined)], V =/= undefined],
+    D = call(get, doc(C, Doc) ++ case Q of [] -> ""; _ -> "?" ++ uri_string:compose_query(Q) end, C),
+    io:format("~ts~n~n~ts~n", [dim(io_lib:format("~ts  v~b  ~ts  ~ts", [maps:get(<<"title">>, D), maps:get(<<"version">>, D),
+                                                                     when_(maps:get(<<"updated_at">>, D, null)),
+                                                                     maps:get(<<"updated_by">>, D, <<>>)])),
+                               string:trim(maps:get(<<"text">>, D), trailing)]);
+command("new", [Title | File], O, C) ->
+    Text = text_from(File, "the document's text"),
+    D = call(post, docs(C), #{<<"title">> => bin(Title), <<"text">> => Text, <<"format">> => <<"markdown">>}, C),
+    _ = O,
+    saved("created", D);
+command("upload", [File | Doc], _O, C) ->
+    Bin = case file:read_file(File) of
+        {ok, B} -> B;
+        {error, E} -> throw({fail, io_lib:format("~ts: ~s", [File, file:format_error(E)])})
+    end,
+    Name = filename:basename(File),
+    {Method, Path} = case Doc of
+        [] -> {post, docs(C) ++ "?" ++ uri_string:compose_query([{"name", Name}])};
+        [Id] -> {put, doc(C, Id) ++ "?" ++ uri_string:compose_query([{"name", Name}])}
+    end,
+    D = request(Method, Path, {content_type(Name), Bin}, C),
+    saved(case Doc of [] -> "created"; _ -> "saved" end, D);
+command("edit", [Doc], O, C) ->
+    #{<<"text">> := Old, <<"version">> := V, <<"format">> := F} = call(get, doc(C, Doc), C),
+    Tmp = tmp_file(Doc, F),
+    ok = file:write_file(Tmp, Old),
+    editor(Tmp),
+    {ok, New} = file:read_file(Tmp),
+    case New =:= Old of
+        true -> file:delete(Tmp), io:format("no change~n");
+        false ->
+            Body = note(O, #{<<"text">> => New, <<"base_version">> => V}),
+            case request(put, doc(C, Doc), {json, Body}, C, [409]) of
+                {409, #{<<"current_version">> := Cur}} ->
+                    throw({fail, io_lib:format("~ts changed while you edited it (now version ~b): nothing saved; "
+                                               "your text is in ~ts", [Doc, Cur, Tmp])});
+                D -> file:delete(Tmp), saved("saved", D)
+            end
+    end;
+command("section", [Doc, Heading | File], O, C) ->
+    Text = text_from(File, "the section's new body"),
+    patch(Doc, O, #{<<"op">> => <<"section">>, <<"section">> => bin(Heading), <<"text">> => Text}, C);
+command("replace", [Doc, Find, With], O, C) ->
+    patch(Doc, O, #{<<"op">> => <<"find_replace">>, <<"find">> => bin(Find), <<"replace">> => bin(With),
+                    <<"all">> => maps:get(all, O, false)}, C);
+command("append", [Doc | [_ | _] = Words], O, C) ->
+    patch(Doc, O, maps:merge(#{<<"op">> => <<"append">>, <<"text">> => bin(lists:join(" ", Words))},
+                             maps:from_list([{<<"section">>, bin(S)} || S <- [maps:get(section, O, undefined)],
+                                                                         S =/= undefined])), C);
+command("tag", [Doc, Tags], O, C) ->
+    patch(Doc, O, #{<<"tags">> => [bin(T) || T <- string:lexemes(Tags, ",")]}, C);
+command("versions", [Doc], _O, C) ->
+    #{<<"versions">> := Vs} = call(get, doc(C, Doc) ++ "/versions", C),
+    [io:format("v~-3b ~ts  ~-16ts ~8b B  ~ts~n",
+               [maps:get(<<"version">>, V), when_(maps:get(<<"at">>, V)), clip(maps:get(<<"by">>, V), 16),
+                maps:get(<<"size">>, V), maps:get(<<"note">>, V, <<>>)]) || V <- Vs];
+command("restore", [Doc, N], _O, C) ->
+    saved("restored", call(post, doc(C, Doc) ++ "/restore", #{<<"version">> => int(N)}, C));
+command("delete", [Doc], _O, C) ->
+    _ = call(delete, doc(C, Doc), C),
+    io:format("deleted ~ts~n", [Doc]);
+command(Cmd, _, _, _) ->
+    Known = ["list", "search", "show", "new", "upload", "edit", "section", "replace", "append", "tag", "versions",
+             "restore", "delete"],
+    throw({usage, case lists:member(Cmd, Known) of
+                      true -> "missing or extra arguments for " ++ Cmd;
+                      false -> "unknown command " ++ Cmd
+                  end}).
+
+patch(Doc, O, Body, C) ->
+    saved("saved", call(patch, doc(C, Doc), note(O, Body), C)).
+
+note(#{note := N}, Body) -> Body#{<<"note">> => bin(N)};
+note(_, Body) -> Body.
+
+saved(What, D) ->
+    io:format("~s ~ts, version ~b~ts~n", [What, maps:get(<<"id">>, D), maps:get(<<"version">>, D), index_note(D)]).
+
+index_note(#{<<"index">> := #{<<"status">> := <<"indexed">>, <<"chunks">> := N}}) ->
+    dim(io_lib:format(" (indexed: ~b chunks)", [N]));
+index_note(#{<<"index">> := #{<<"status">> := <<"words_only">>}}) -> dim(" (found by its words: no embeddings)");
+index_note(#{<<"index">> := #{<<"status">> := <<"failed">>, <<"error">> := E}}) ->
+    [" (not indexed: ", clip(E, 120), ")"];
+index_note(_) -> "".
+
+%% -- the domain ----------------------------------------------------------------------------
+
+domain({domain, D}, _) -> D;
+domain({instance, I}, C) ->
+    case request(get, "/instances/" ++ quote(I), none, C) of
+        #{<<"profile">> := #{<<"docs_domain">> := D}} when is_binary(D) -> binary_to_list(D);
+        _ -> I
+    end;
+domain(none, _) ->
+    throw({usage, "which instance? -i <instance> (or EAGENT_INSTANCE), or -d <domain>"}).
+
+dom(#{domain := F}) ->
+    case get(eagent_doc_domain) of
+        undefined -> D = F(), put(eagent_doc_domain, D), D;
+        D -> D
+    end.
+
+docs(C) -> "/knowledge/" ++ quote(dom(C)) ++ "/docs".
+doc(C, Id) -> docs(C) ++ "/" ++ quote(Id).
+
+%% -- text from a file, or typed --------------------------------------------------------------
+
+text_from([File], _) ->
+    case file:read_file(File) of
+        {ok, B} -> B;
+        {error, E} -> throw({fail, io_lib:format("~ts: ~s", [File, file:format_error(E)])})
+    end;
+text_from([], What) ->
+    io:format(standard_error, "~s~n", [dim(["(", What, "; end with a line holding only a dot, or Ctrl-D)"])]),
+    typed([]).
+
+typed(Acc) ->
+    case io:get_line("") of
+        eof -> done(Acc);
+        {error, _} -> done(Acc);
+        Line ->
+            case string:trim(Line) of
+                "." -> done(Acc);
+                <<".">> -> done(Acc);
+                _ -> typed([Line | Acc])
+            end
+    end.
+
+done(Acc) -> unicode:characters_to_binary(lists:reverse(Acc)).
+
+%% $EDITOR (else $VISUAL, else vi) on the terminal this runs on
+editor(File) ->
+    Ed = case {os:getenv("EDITOR"), os:getenv("VISUAL")} of
+        {E, _} when is_list(E), E =/= "" -> E;
+        {_, V} when is_list(V), V =/= "" -> V;
+        _ -> "vi"
+    end,
+    Port = open_port({spawn_executable, "/bin/sh"},
+                     [{args, ["-c", Ed ++ " \"$1\"", "eagent-doc", File]}, nouse_stdio, exit_status]),
+    receive
+        {Port, {exit_status, 0}} -> ok;
+        {Port, {exit_status, S}} -> throw({fail, io_lib:format("the editor (~ts) ended with status ~b; nothing saved", [Ed, S])})
+    end.
+
+tmp_file(Doc, Format) ->
+    Dir = case os:getenv("TMPDIR") of D when is_list(D), D =/= "" -> D; _ -> "/tmp" end,
+    Ext = case Format of <<"markdown">> -> ".md"; _ -> ".txt" end,
+    filename:join(Dir, "eagent-doc-" ++ integer_to_list(erlang:unique_integer([positive])) ++ "-" ++
+                       filename:rootname(filename:basename(Doc)) ++ Ext).
+
+content_type(Name) ->
+    case string:lowercase(filename:extension(Name)) of
+        ".pdf" -> "application/pdf";
+        ".docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        ".md" -> "text/markdown";
+        ".markdown" -> "text/markdown";
+        _ -> "text/plain"
+    end.
+
+%% -- the API ----------------------------------------------------------------------------------
+
+settings() ->
+    Conf = filename:join(home(), ".config/eagent"),
+    Env = case file:read_file(filename:join(Conf, "cli.env")) of
+        {ok, B} -> maps:from_list([{string:trim(K), string:trim(V)}
+                                   || L <- string:lexemes(unicode:characters_to_list(B), "\n"),
+                                      string:prefix(string:trim(L), "#") =:= nomatch,
+                                      [K, V] <- [string:split(L, "=")]]);
+        _ -> #{}
+    end,
+    Get = fun(K, Default) ->
+              case os:getenv(K) of
+                  V when is_list(V), V =/= "" -> V;
+                  _ -> maps:get(K, Env, Default)
+              end
+          end,
+    TokenFile = expand(Get("EAGENT_TOKEN_FILE", filename:join(Conf, "token"))),
+    Token = case file:read_file(TokenFile) of
+        {ok, T} -> string:trim(binary_to_list(T));
+        _ -> Get("EAGENT_TOKEN", "")
+    end,
+    #{url => string:trim(Get("EAGENT_URL", "http://127.0.0.1:8080"), trailing, "/"), token => Token}.
+
+home() -> case os:getenv("HOME") of H when is_list(H) -> H; _ -> "." end.
+
+expand("~/" ++ P) -> filename:join(home(), P);
+expand(P) -> P.
+
+call(Method, Path, C) -> request(Method, Path, none, C).
+call(Method, Path, Body, C) -> request(Method, Path, {json, Body}, C).
+
+request(Method, Path, Body, C) -> request(Method, Path, Body, C, []).
+
+%% The answer's JSON; an HTTP error ends the command, except a status in Allow,
+%% which is returned as {Status, Json}.
+request(Method, Path, Body, #{url := Url, token := Token}, Allow) ->
+    Headers = [{"authorization", "Bearer " ++ Token} || Token =/= ""],
+    U = Url ++ "/api/v1" ++ Path,
+    Req = case Body of
+        none -> {U, Headers};
+        {json, J} -> {U, Headers, "application/json", iolist_to_binary(json:encode(J))};
+        {CT, Bin} -> {U, Headers, CT, Bin}
+    end,
+    M = string:uppercase(atom_to_list(Method)),
+    case httpc:request(Method, Req, [{timeout, 600_000}, {connect_timeout, 5000}], [{body_format, binary}]) of
+        {ok, {{_, S, _}, _, Resp}} when S >= 200, S < 300 -> decode(Resp);
+        {ok, {{_, S, _}, _, Resp}} ->
+            Err = decode(Resp),
+            case lists:member(S, Allow) of
+                true -> {S, Err};
+                false ->
+                    Msg = case Err of #{<<"error">> := E} -> E; _ -> <<>> end,
+                    throw({fail, io_lib:format("~s ~ts -> HTTP ~b ~ts", [M, Path, S, clip(Msg, 300)])})
+            end;
+        {error, Why} ->
+            throw({fail, io_lib:format("cannot reach ~ts (~0p)", [Url, Why])})
+    end.
+
+decode(<<>>) -> #{};
+decode(B) -> try json:decode(B) catch _:_ -> #{} end.
+
+quote(S) -> uri_string:quote(S).
+
+%% -- helpers ----------------------------------------------------------------------------------
+
+bin(S) -> unicode:characters_to_binary(S).
+
+int(S) ->
+    try list_to_integer(S)
+    catch _:_ -> throw({usage, "not a number: " ++ S})
+    end.
+
+clip(null, _) -> "";
+clip(B, N) when is_binary(B) -> clip(unicode:characters_to_list(B), N);
+clip(S0, N) ->
+    S = lists:flatten(string:join(string:lexemes(S0, " \t\n"), " ")),
+    case string:length(S) > N of
+        true -> [string:slice(S, 0, N - 1), "…"];
+        false -> S
+    end.
+
+%% at least N wide, never cut: an id is typed as it is shown
+pad(B, N) -> S = unicode:characters_to_list(B), [S, lists:duplicate(max(0, N - string:length(S)), $\s)].
+
+tags(#{<<"tags">> := [_ | _] = T}) -> dim(["  #", lists:join(" #", T)]);
+tags(_) -> "".
+
+when_(null) -> "";
+when_(Ms) when is_integer(Ms) ->
+    {{Y, Mo, D}, {H, Mi, _}} = calendar:system_time_to_local_time(Ms, millisecond),
+    io_lib:format("~4..0b-~2..0b-~2..0b ~2..0b:~2..0b", [Y, Mo, D, H, Mi]).
+
+%% dim on a terminal, as the prompt does (NO_COLOR or a pipe: plain)
+dim(S) ->
+    case os:getenv("NO_COLOR") =:= false andalso io:columns() =/= {error, enotsup} of
+        true -> ["\e[2m", S, "\e[0m"];
+        false -> S
+    end.

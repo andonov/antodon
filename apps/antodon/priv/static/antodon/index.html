@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 The Antodon authors -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antodon</title>
+<link rel="stylesheet" href="/antodon/antodon.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Antodon <span class="host" id="host"></span></div>
+  <div class="state" id="state" role="status" aria-live="polite">…</div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#overview" data-tab="overview">Overview</a>
+    <a href="#findings" data-tab="findings">Findings <span class="badge" id="nav-findings"></span></a>
+    <a href="#approvals" data-tab="approvals">Approvals <span class="badge" id="nav-approvals"></span></a>
+    <a href="#firewall" data-tab="firewall">Firewall</a>
+    <a href="#events" data-tab="events">Events</a>
+    <a href="#audit" data-tab="audit">Audit</a>
+    <a href="/eagents" class="ext">Agents</a>
+  </nav>
+  <div class="who" id="who" hidden><span id="who-name"></span> <button id="signout" type="button">Sign out</button></div>
+</header>
+<main id="main" tabindex="-1"></main>
+<div class="toast" id="toast" role="alert" hidden></div>
+<footer class="foot">
+  Antodon — free software under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a> licence;
+  <a id="source" href="#">source code</a>.
+</footer>
+<script src="/antodon/antodon.js"></script>
+</body>
+</html>

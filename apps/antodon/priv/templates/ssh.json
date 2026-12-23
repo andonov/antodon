@@ -1,0 +1,157 @@
+{
+ "id": "ssh",
+ "version": 1,
+ "profile": {
+  "id": "ssh",
+  "name": "OpenSSH server",
+  "kind": "software",
+  "description": "The SSH service: who logs in, from where, and failed attempts.",
+  "instructions": "You watch one component of this Ubuntu server for Antodon. Answer from the data your tools return, never from guesses; give numbers with their time span. You never change the system yourself: an action is a request (request_action) that waits for the owner unless the owner made it automatic. For SSH: tell brute force (many failures from one address) from a spray (many users from one address) and from one person mistyping a password. Before asking to block an address, look it up (ioc_lookup) and count its failures (events_query group_by src_ip). Disabling password logins is advice for the owner, not an action.",
+  "metrics": [
+   {
+    "name": "auth_failed_per_min",
+    "unit": "failures/min",
+    "min": 0,
+    "max": 10,
+    "description": "Failed SSH logons in the last minute"
+   },
+   {
+    "name": "auth_success_per_min",
+    "unit": "logons/min",
+    "min": 0,
+    "max": 5,
+    "description": "Successful SSH logons in the last minute"
+   },
+   {
+    "name": "distinct_src_failed_10m",
+    "unit": "addresses",
+    "min": 0,
+    "max": 5,
+    "description": "Addresses with failed logons in the last 10 minutes"
+   }
+  ],
+  "tools": [
+   "device_metrics",
+   "events_query",
+   "ioc_lookup",
+   "firewall_state",
+   "request_action"
+  ],
+  "criticality": 2,
+  "exposure": "internet",
+  "response_policy": {
+   "automatic": []
+  },
+  "depends_on": [
+   "firewall",
+   "network"
+  ],
+  "monitor": {
+   "enabled": true,
+   "every_minutes": 5,
+   "window_minutes": 15,
+   "checks": [
+    "routine security check of ssh"
+   ],
+   "cooldown_minutes": 60,
+   "judge": "window"
+  },
+  "explanations": {
+   "abnormal:auth_failed_per_min": "{name}: {value} failed SSH logons in the last minute; normal is {range}.{readings}\n\nMany failures from one address is a brute force; Antodon raises it as a finding with the address. If the server accepts passwords, consider key-only logins: set PasswordAuthentication no in /etc/ssh/sshd_config and run sudo systemctl reload ssh (keep a session open while you test).",
+   "abnormal:distinct_src_failed_10m": "{name}: failed logons came from {value} different addresses in 10 minutes; normal is {range}.{readings}\n\nMany sources at once is usually an internet-wide scan or a botnet. Blocking single addresses helps little against it; key-only logins (PasswordAuthentication no) make it harmless.",
+   "abnormal:auth_success_per_min": "{name}: {value} successful SSH logons in a minute; normal is {range}.{readings}\n\nMany logons can be automation (backups, deployment) or someone using a guessed or stolen key. Check who logged in and from where: Events, kind Logins, outcome Succeeded.",
+   "step_failed:events_query": "{name}: the routine check could not read the event store.{readings}\n\nCheck the event store on the overview page (events stored) and the node's log."
+  }
+ },
+ "seeds": [
+  {
+   "seed_id": "ssh.routine_check",
+   "version": 1,
+   "example": "routine security check of ssh",
+   "steps": [
+    {
+     "tool": "device_metrics",
+     "args": {
+      "operation": "summary",
+      "device": "ssh",
+      "metric": "auth_failed_per_min"
+     }
+    },
+    {
+     "tool": "device_metrics",
+     "args": {
+      "operation": "summary",
+      "device": "ssh",
+      "metric": "auth_success_per_min"
+     }
+    },
+    {
+     "tool": "device_metrics",
+     "args": {
+      "operation": "summary",
+      "device": "ssh",
+      "metric": "distinct_src_failed_10m"
+     }
+    }
+   ]
+  },
+  {
+   "seed_id": "ssh.failed_by_source",
+   "version": 1,
+   "example": "failed SSH logons by source address in the last hour",
+   "steps": [
+    {
+     "tool": "events_query",
+     "args": {
+      "minutes": 60,
+      "class": "authentication",
+      "outcome": "failure",
+      "group_by": "src_ip"
+     }
+    }
+   ]
+  },
+  {
+   "seed_id": "ssh.logons",
+   "version": 1,
+   "example": "successful SSH logons in the last 24 hours",
+   "steps": [
+    {
+     "tool": "events_query",
+     "args": {
+      "minutes": 1440,
+      "limit": 50,
+      "class": "authentication",
+      "outcome": "success"
+     }
+    }
+   ]
+  }
+ ],
+ "golden": [
+  {
+   "id": "ssh-routine",
+   "question": "routine security check of ssh",
+   "checks": [
+    {
+     "type": "contains",
+     "text": "auth_failed_per_min"
+    },
+    {
+     "type": "uses_tool",
+     "tool": "device_metrics"
+    }
+   ]
+  },
+  {
+   "id": "ssh-by-source",
+   "question": "failed SSH logons by source address in the last hour",
+   "checks": [
+    {
+     "type": "uses_tool",
+     "tool": "events_query"
+    }
+   ]
+  }
+ ]
+}

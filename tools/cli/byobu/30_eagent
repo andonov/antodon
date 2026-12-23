@@ -1,0 +1,4 @@
+#!/bin/sh
+# byobu custom status (every 30 s): eagent's health, each node's load in a cluster, its open alerts,
+# e.g. "eagent:✓ ⛁.6▃ .1▁ 2⚠"
+exec "$HOME/.local/bin/eagent" status 2>/dev/null || echo "eagent:?"

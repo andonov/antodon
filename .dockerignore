@@ -1,0 +1,13 @@
+_build
+**/erl_crash.dump
+*.tgz
+*.log
+.env
+data
+_run
+_combined
+.git
+native/averato_pq/target
+apps/agents/priv/libaverato_pq_nif.so
+apps/agents/priv/averato-pq-keyd
+apps/agents/priv/averato-pq-sign

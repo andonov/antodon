@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# A lighter build image for hosts where building Erlang from source is too
+# heavy (a small production server): the official Erlang 27 image (Debian
+# 12, glibc 2.36), so the package runs on Ubuntu 24.04 and later, not on
+# 22.04 (packaging/build/Dockerfile is the 22.04 baseline). Any architecture
+# the image exists for.
+#   docker build -t antodon-build:bookworm -f packaging/build/Dockerfile.bookworm packaging/build
+FROM erlang:27
+ARG RUST_VERSION=1.99.1
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
+RUN apt-get update && apt-get install -y --no-install-recommends dpkg-dev fakeroot python3 \
+    && rm -rf /var/lib/apt/lists/*
+ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH="/opt/cargo/bin:${PATH}"
+RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile minimal \
+        --default-toolchain "${RUST_VERSION}" \
+    && chmod -R a+rX /opt/rustup /opt/cargo
+# Go for the Averato Messenger's companion (tools/peer: WebRTC, which has no
+# Erlang implementation to rely on), pinned and checked
+ARG GO_VERSION=1.24.13
+ARG GO_SHA256_AMD64=1fc94b57134d51669c72173ad5d49fd62afb0f1db9bf3f798fd98ee423f8d730
+ARG GO_SHA256_ARM64=74d97be1cc3a474129590c67ebf748a96e72d9f3a2b6fef3ed3275de591d49b3
+RUN ARCH=$(dpkg --print-architecture) \
+    && case "$ARCH" in amd64) SUM="$GO_SHA256_AMD64" ;; arm64) SUM="$GO_SHA256_ARM64" ;; *) echo "no Go for $ARCH" >&2; exit 1 ;; esac \
+    && curl -sSfL -o /tmp/go.tgz "https://go.dev/dl/go${GO_VERSION}.linux-${ARCH}.tar.gz" \
+    && echo "${SUM}  /tmp/go.tgz" | sha256sum -c - \
+    && tar -C /opt -xzf /tmp/go.tgz && rm /tmp/go.tgz
+ENV PATH="${PATH}:/opt/go/bin" GOTOOLCHAIN=local
+
+RUN erl -noshell -eval 'io:format("OTP ~s~n", [erlang:system_info(otp_release)]), halt().' \
+    && rebar3 version && rustc --version && go version && ldd --version | head -1

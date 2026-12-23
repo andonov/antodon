@@ -1,0 +1,161 @@
+{
+  "description": "Sigma field names and log sources as OCSF 1.9.0 paths and constraints (R0). Rules may also use OCSF paths directly (src_endpoint.ip).",
+  "fields": {
+    "SourceIp": "src_endpoint.ip",
+    "SourcePort": "src_endpoint.port",
+    "DestinationIp": "dst_endpoint.ip",
+    "DestinationPort": "dst_endpoint.port",
+    "DestinationHostname": "dst_endpoint.hostname",
+    "User": "user.name",
+    "TargetUserName": "user.name",
+    "SubjectUserName": "actor.user.name",
+    "Image": "process.file.path",
+    "CommandLine": "process.cmd_line",
+    "ProcessName": "process.name",
+    "ProcessId": "process.pid",
+    "CurrentDirectory": "process.working_directory",
+    "ParentImage": "actor.process.file.path",
+    "ParentCommandLine": "actor.process.cmd_line",
+    "ParentProcessName": "actor.process.name",
+    "Status": "status_id",
+    "Protocol": "connection_info.protocol_name",
+    "Message": "message",
+    "cs-uri-stem": "url.path",
+    "c-uri": "url.path",
+    "sc-status": "unmapped.http.status",
+    "cs-method": "unmapped.http.method",
+    "c-useragent": "unmapped.http.user_agent"
+  },
+  "logsources": [
+    {
+      "match": {
+        "product": "linux",
+        "service": "sshd"
+      },
+      "component": [
+        "ssh"
+      ]
+    },
+    {
+      "match": {
+        "product": "linux",
+        "service": "auth"
+      },
+      "component": [
+        "ssh",
+        "accounts"
+      ]
+    },
+    {
+      "match": {
+        "product": "linux",
+        "service": "sudo"
+      },
+      "component": [
+        "accounts"
+      ],
+      "class_uid": [
+        1007,
+        3002
+      ]
+    },
+    {
+      "match": {
+        "product": "linux",
+        "service": "accounts"
+      },
+      "component": [
+        "accounts"
+      ]
+    },
+    {
+      "match": {
+        "product": "linux",
+        "category": "process_creation"
+      },
+      "class_uid": [
+        1007
+      ],
+      "activity_id": [
+        1
+      ]
+    },
+    {
+      "match": {
+        "product": "linux",
+        "category": "network_connection"
+      },
+      "class_uid": [
+        4001
+      ]
+    },
+    {
+      "match": {
+        "product": "linux",
+        "category": "software_change"
+      },
+      "class_uid": [
+        6002
+      ]
+    },
+    {
+      "match": {
+        "product": "linux",
+        "category": "webserver"
+      },
+      "component": [
+        "firewall"
+      ],
+      "class_uid": [
+        4001
+      ],
+      "activity_id": [
+        6
+      ]
+    },
+    {
+      "match": {
+        "product": "linux",
+        "service": "openvpn"
+      },
+      "component": [
+        "firewall"
+      ],
+      "class_uid": [
+        3002
+      ]
+    },
+    {
+      "match": {
+        "product": "linux",
+        "category": "firewall"
+      },
+      "component": [
+        "firewall"
+      ],
+      "class_uid": [
+        4001
+      ],
+      "activity_id": [
+        5
+      ]
+    },
+    {
+      "match": {
+        "product": "linux",
+        "service": "mail"
+      },
+      "component": [
+        "firewall"
+      ],
+      "class_uid": [
+        3002
+      ]
+    },
+    {
+      "match": {
+        "product": "linux"
+      }
+    }
+  ]
+}

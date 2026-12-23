@@ -1,0 +1,92 @@
+{
+ "id": "network",
+ "version": 1,
+ "profile": {
+  "id": "network",
+  "name": "Network",
+  "kind": "software",
+  "description": "Listening ports and new outbound connections.",
+  "instructions": "You watch one component of this Ubuntu server for Antodon. Answer from the data your tools return, never from guesses; give numbers with their time span. You never change the system yourself: an action is a request (request_action) that waits for the owner unless the owner made it automatic. For the network: a new port listening on all interfaces is reachable from outside unless the firewall stops it; a burst of new outbound destinations can be a compromised process calling home. Look destinations up (ioc_lookup).",
+  "metrics": [
+   {
+    "name": "listening_ports",
+    "unit": "ports",
+    "min": 0,
+    "max": 50,
+    "description": "Ports listening now"
+   },
+   {
+    "name": "new_outbound_dst_per_h",
+    "unit": "destinations/h",
+    "min": 0,
+    "max": 200,
+    "description": "New outbound destinations in the last hour"
+   }
+  ],
+  "tools": [
+   "device_metrics",
+   "events_query",
+   "ioc_lookup",
+   "firewall_state"
+  ],
+  "criticality": 2,
+  "exposure": "internet",
+  "response_policy": {
+   "automatic": []
+  },
+  "depends_on": [
+   "firewall"
+  ],
+  "monitor": {
+   "enabled": true,
+   "every_minutes": 5,
+   "window_minutes": 15,
+   "checks": [
+    "routine security check of network"
+   ],
+   "cooldown_minutes": 60,
+   "judge": "window"
+  },
+  "explanations": {
+   "abnormal:listening_ports": "{name}: {value} ports are listening; normal here is {range}.{readings}\n\nRun sudo ss -ltnp to see which program opened each. If this server simply runs many services, widen the range in the component's settings.",
+   "abnormal:new_outbound_dst_per_h": "{name}: {value} new outbound destinations in the last hour; normal is {range}.{readings}\n\nUpdates and crawlers reach many hosts; malware calling home or mining reaches a few, often repeatedly. Events, kind Network, shows the destinations; threat-list matches are findings."
+  }
+ },
+ "seeds": [
+  {
+   "seed_id": "network.routine_check",
+   "version": 1,
+   "example": "routine security check of network",
+   "steps": [
+    {
+     "tool": "device_metrics",
+     "args": {
+      "operation": "summary",
+      "device": "network",
+      "metric": "listening_ports"
+     }
+    },
+    {
+     "tool": "device_metrics",
+     "args": {
+      "operation": "summary",
+      "device": "network",
+      "metric": "new_outbound_dst_per_h"
+     }
+    }
+   ]
+  }
+ ],
+ "golden": [
+  {
+   "id": "network-routine",
+   "question": "routine security check of network",
+   "checks": [
+    {
+     "type": "contains",
+     "text": "listening_ports"
+    }
+   ]
+  }
+ ]
+}

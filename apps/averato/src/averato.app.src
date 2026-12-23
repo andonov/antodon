@@ -1,0 +1,10 @@
+{application, averato,
+ [{description, "The Averato network for eAgent instances: the Messenger, the agent network, memberships and Averato's key process (an extension of eAgent's core: eagent_ext_averato)"},
+  {vsn, "0.8.0"},
+  {registered, []},
+  %% a library: its extension module, processes and handlers run under eAgent's own
+  %% supervisor and router
+  {applications, [kernel, stdlib, crypto]},
+  {env, []},
+  {licenses, ["Apache-2.0"]}
+ ]}.

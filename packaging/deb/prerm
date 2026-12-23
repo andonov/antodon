@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+set -e
+if [ -d /run/systemd/system ] && [ "$1" = remove ]; then
+    systemctl stop antodon-peer.service antodon.service antodon-helper.service >/dev/null 2>&1 || true
+    systemctl disable antodon-peer.service antodon.service antodon-helper.service antodon-helper-restore.service >/dev/null 2>&1 || true
+fi
+# unload the AppArmor profiles while their files are still there
+if [ "$1" = remove ] && command -v apparmor_parser >/dev/null 2>&1; then
+    for p in antodon antodon-helper antodon-peer; do
+        [ -e "/etc/apparmor.d/$p" ] && apparmor_parser -R "/etc/apparmor.d/$p" >/dev/null 2>&1 || true
+    done
+fi
+exit 0

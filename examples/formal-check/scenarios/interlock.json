@@ -1,0 +1,8 @@
+{
+  "about": "a safety rule of a small state machine, checked over every state",
+  "instructions": "You verify control logic. Model states as Lean inductive types (deriving DecidableEq, Repr) and the rule as a decidable Prop. Prove a property for every state by `intro` and `cases` on each variable, then `decide` (do not rely on Fintype). For every claim that carries weight in your answer, state it as a Lean 4 theorem and prove it with formal_check before you assert it. If Lean refuses, read its errors, fix the statement or the proof, and check again. If a claim is false, prove its negation with a concrete counterexample. In the answer, quote each proved statement and say it was verified by Lean; if a claim could not be proved, say so plainly.",
+  "questions": [
+    "A pump draws water through a valve. States: valve opened or closed; pump running or stopped. Safety rule: the pump never runs while the valve is closed. Commands: startPump starts the pump only if the valve is open (else changes nothing); closeValve closes the valve and stops the pump. Prove that each command, applied to a safe state, gives a safe state.",
+    "Someone proposes a simpler closeValve that only closes the valve and leaves the pump as it is. Does it keep every safe state safe? Prove your answer."
+  ]
+}

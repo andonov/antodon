@@ -1,0 +1,437 @@
+{
+ "exposures": [
+  {
+   "port": 22,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 8
+    }
+   ],
+   "family": "v4",
+   "bound": "0.0.0.0",
+   "address": "192.0.2.10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 8
+   },
+   "proto": "tcp",
+   "class": "SSH",
+   "class_severity": 2
+  },
+  {
+   "port": 80,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 8
+    }
+   ],
+   "family": "v4",
+   "bound": "0.0.0.0",
+   "address": "192.0.2.10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 8
+   },
+   "proto": "tcp",
+   "class": "web",
+   "class_severity": 1
+  },
+  {
+   "port": 443,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 8
+    }
+   ],
+   "family": "v4",
+   "bound": "0.0.0.0",
+   "address": "192.0.2.10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 8
+   },
+   "proto": "tcp",
+   "class": "web",
+   "class_severity": 1
+  },
+  {
+   "port": 3478,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 7
+    }
+   ],
+   "family": "v6",
+   "bound": "2001:db8::10",
+   "address": "2001:db8::10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 7
+   },
+   "proto": "tcp",
+   "class": "STUN/TURN",
+   "class_severity": 1
+  },
+  {
+   "port": 3479,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 7
+    }
+   ],
+   "family": "v6",
+   "bound": "2001:db8::10",
+   "address": "2001:db8::10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 7
+   },
+   "proto": "tcp",
+   "class": "STUN/TURN",
+   "class_severity": 1
+  },
+  {
+   "port": 3478,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 8
+    }
+   ],
+   "family": "v4",
+   "bound": "192.0.2.10",
+   "address": "192.0.2.10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 8
+   },
+   "proto": "tcp",
+   "class": "STUN/TURN",
+   "class_severity": 1
+  },
+  {
+   "port": 3479,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 8
+    }
+   ],
+   "family": "v4",
+   "bound": "192.0.2.10",
+   "address": "192.0.2.10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 8
+   },
+   "proto": "tcp",
+   "class": "STUN/TURN",
+   "class_severity": 1
+  },
+  {
+   "port": 8883,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 8
+    }
+   ],
+   "family": "v4",
+   "bound": "192.0.2.10",
+   "address": "192.0.2.10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 8
+   },
+   "proto": "tcp",
+   "class": "MQTT over TLS",
+   "class_severity": 2
+  },
+  {
+   "port": 22,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 7
+    }
+   ],
+   "family": "v6",
+   "bound": "::",
+   "address": "2001:db8::10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 7
+   },
+   "proto": "tcp",
+   "class": "SSH",
+   "class_severity": 2
+  },
+  {
+   "port": 80,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 7
+    }
+   ],
+   "family": "v6",
+   "bound": "::",
+   "address": "2001:db8::10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 7
+   },
+   "proto": "tcp",
+   "class": "web",
+   "class_severity": 1
+  },
+  {
+   "port": 443,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 7
+    }
+   ],
+   "family": "v6",
+   "bound": "::",
+   "address": "2001:db8::10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 7
+   },
+   "proto": "tcp",
+   "class": "web",
+   "class_severity": 1
+  },
+  {
+   "port": 1194,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 9
+    }
+   ],
+   "family": "v4",
+   "bound": "0.0.0.0",
+   "address": "192.0.2.10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 9
+   },
+   "proto": "udp",
+   "class": "VPN",
+   "class_severity": 1
+  },
+  {
+   "port": 3478,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 8
+    }
+   ],
+   "family": "v6",
+   "bound": "2001:db8::10",
+   "address": "2001:db8::10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 8
+   },
+   "proto": "udp",
+   "class": "STUN/TURN",
+   "class_severity": 1
+  },
+  {
+   "port": 3479,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 8
+    }
+   ],
+   "family": "v6",
+   "bound": "2001:db8::10",
+   "address": "2001:db8::10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 8
+   },
+   "proto": "udp",
+   "class": "STUN/TURN",
+   "class_severity": 1
+  },
+  {
+   "port": 68,
+   "status": "filtered",
+   "path": [
+    {
+     "target": "LOG",
+     "chain": "INPUT",
+     "rule": 10
+    },
+    {
+     "target": "drop",
+     "chain": "INPUT",
+     "rule": "policy"
+    }
+   ],
+   "family": "v4",
+   "bound": "192.0.2.10",
+   "address": "192.0.2.10",
+   "decided_by": {
+    "target": "drop",
+    "chain": "INPUT",
+    "rule": "policy"
+   },
+   "proto": "udp",
+   "class": "DHCP client",
+   "class_severity": 1
+  },
+  {
+   "port": 3478,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 9
+    }
+   ],
+   "family": "v4",
+   "bound": "192.0.2.10",
+   "address": "192.0.2.10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 9
+   },
+   "proto": "udp",
+   "class": "STUN/TURN",
+   "class_severity": 1
+  },
+  {
+   "port": 3479,
+   "status": "exposed",
+   "path": [
+    {
+     "target": "ACCEPT",
+     "chain": "INPUT",
+     "rule": 9
+    }
+   ],
+   "family": "v4",
+   "bound": "192.0.2.10",
+   "address": "192.0.2.10",
+   "decided_by": {
+    "target": "ACCEPT",
+    "chain": "INPUT",
+    "rule": 9
+   },
+   "proto": "udp",
+   "class": "STUN/TURN",
+   "class_severity": 1
+  }
+ ],
+ "containers": [
+  {
+   "id": "032ec511338e",
+   "name": "averato-stun",
+   "ports": [],
+   "state": "running",
+   "image": "coturn/coturn:4.6",
+   "networks": [
+    {
+     "name": "host",
+     "address": "",
+     "bridge": null,
+     "route": null,
+     "gateway": ""
+    }
+   ],
+   "rules": [],
+   "network_mode": "host",
+   "privileged": false
+  },
+  {
+   "id": "d31394110608",
+   "name": "web-app",
+   "ports": [],
+   "state": "exited",
+   "image": "example/web-app:latest",
+   "networks": [
+    {
+     "name": "bridge",
+     "address": "",
+     "bridge": "docker0",
+     "route": null,
+     "gateway": ""
+    }
+   ],
+   "rules": [],
+   "network_mode": "bridge",
+   "privileged": false
+  }
+ ],
+ "sysctl": {
+  "net.bridge.bridge-nf-call-ip6tables": null,
+  "net.bridge.bridge-nf-call-iptables": null,
+  "net.ipv4.conf.all.accept_redirects": "0",
+  "net.ipv4.conf.all.accept_source_route": "0",
+  "net.ipv4.conf.all.route_localnet": "0",
+  "net.ipv4.conf.all.rp_filter": "2",
+  "net.ipv4.conf.all.send_redirects": "1",
+  "net.ipv4.conf.default.rp_filter": "2",
+  "net.ipv4.ip_forward": "1",
+  "net.ipv6.conf.all.accept_redirects": "1",
+  "net.ipv6.conf.all.accept_source_route": "0",
+  "net.ipv6.conf.all.forwarding": "0"
+ }
+}

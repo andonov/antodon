@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eagent dashboard</title>
+<link rel="stylesheet" href="/eagents/fvllmp-dashboard.css">
+<link rel="stylesheet" href="/eagents/eagents.css">
+</head>
+<body class="fvd">
+<div class="container">
+  <nav class="topnav"><a href="/eagents" aria-current="page">Dashboard</a><a href="/eagents/instances.html">Instances</a><a class="operator-only" href="/sandbox">Sandbox</a><a class="operator-only" href="/eagents/edit.html">New instance</a></nav>
+  <header>
+    <h1>eagent <span class="team-badge" id="team-badge" hidden></span></h1>
+    <p class="subtitle">Adaptive agents: how often they answer from what they learned, how often they need the model, and how fast.</p>
+  </header>
+
+  <div class="filters" role="group" aria-label="Filters">
+    <div class="presets" id="windows">
+      <button data-window="1h">1 h</button>
+      <button data-window="24h">24 h</button>
+      <button data-window="7d">7 days</button>
+      <button data-window="30d">30 days</button>
+    </div>
+    <label class="instance-pick">Instance
+      <select id="instance"><option value="">All instances</option></select>
+    </label>
+    <span class="updated mono" id="updated"></span>
+  </div>
+
+  <p class="error" id="error" hidden></p>
+
+  <div id="view">
+    <section class="kpis" id="kpis" aria-label="Headline figures"></section>
+
+    <section class="card operator-only" id="nodes-card" hidden>
+      <div class="chart-head"><h2>Nodes <span class="dim">the eagent cluster: each node's load, and the instances living on it; model calls go to the freer node</span></h2></div>
+      <div id="nodes" class="metric-grid"></div>
+    </section>
+
+    <section class="card" id="owners-map">
+      <div class="chart-head">
+        <h2>Component owners <span class="dim">who depends on whom (profile "depends_on", "consults"), each one's state from its monitoring; click one to see only it</span></h2>
+      </div>
+      <div class="legend" aria-hidden="true" style="margin-bottom:8px">
+        <span><i class="key key-dep"></i>depends on</span>
+        <span><i class="key key-consult"></i>consults</span>
+        <span class="state-ok">&#10003; ok</span>
+        <span class="state-abnormal">! abnormal</span>
+        <span class="state-unknown">? not checked yet</span>
+      </div>
+      <div id="map" class="map"></div>
+    </section>
+
+    <section class="card" id="inside">
+      <div class="chart-head">
+        <h2>Inside a request <span class="dim">the 8 phases of one run, and where its procedure stands in the learning loop</span></h2>
+        <label class="instance-pick">Run <select id="run-pick"></select></label>
+      </div>
+      <div class="legend" aria-hidden="true" style="margin-bottom:8px">
+        <span><i class="key key-fast"></i>from a learned procedure (no model)</span>
+        <span><i class="key key-deep"></i>through the model</span>
+        <span><i class="key key-skip"></i>skipped</span>
+      </div>
+      <div class="chart" id="pipeline"></div>
+      <div class="run-detail" id="run-detail"></div>
+      <h3 class="sub">The learning loop <span class="dim">counts for the selected window and instance; the selected run's procedure is outlined</span></h3>
+      <div class="chart" id="loop"></div>
+    </section>
+
+    <section class="card" id="owner-decisions">
+      <div class="chart-head">
+        <h2>Waiting for the owner <span class="dim">changes to a target, and procedures, that a person decides</span></h2>
+        <label class="instance-pick">Your name <input type="text" id="decider" maxlength="80" placeholder="recorded with the decision"></label>
+      </div>
+      <div id="approvals"></div>
+    </section>
+
+    <section class="card" id="monitoring">
+      <div class="chart-head">
+        <h2>Monitoring <span class="dim">instances check their own targets; the model only for what is abnormal</span></h2>
+      </div>
+      <div id="alerts"></div>
+      <h3 class="sub">Latest checks</h3>
+      <div class="table-wrap" id="checks"></div>
+    </section>
+
+    <section class="card" id="history-card">
+      <h2>History <span class="dim">what happened to the selected instance: alerts and their analyses, owners' decisions and questions, procedures, golden runs, profile changes</span></h2>
+      <div id="history"></div>
+    </section>
+
+    <section class="card" id="tools-card">
+      <h2>Tools <span class="dim">MCP servers the instances may use (profile "mcp_tools")</span></h2>
+      <div class="table-wrap" id="tools"></div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2>Runs</h2>
+        <div class="legend" aria-hidden="true">
+          <span><i class="key key-fast"></i>Answered locally (learned procedure, no model)</span>
+          <span><i class="key key-deep"></i>Through the model</span>
+        </div>
+      </div>
+      <div class="chart" id="runs-chart"></div>
+      <details><summary>Table</summary><div id="runs-table"></div></details>
+    </section>
+
+    <div class="grid two">
+      <section class="card chart-card">
+        <h2>Answer time, locally <span class="dim">median per interval</span></h2>
+        <div class="chart small" id="fast-latency"></div>
+      </section>
+      <section class="card chart-card">
+        <h2>Answer time, through the model <span class="dim">median per interval</span></h2>
+        <div class="chart small" id="deep-latency"></div>
+      </section>
+    </div>
+
+    <div class="grid two">
+      <section class="card">
+        <h2>How quickly they learn</h2>
+        <div id="learning"></div>
+      </section>
+      <section class="card">
+        <h2>Outcomes</h2>
+        <div id="outcomes"></div>
+        <h3 class="sub">Why the fast path gave way</h3>
+        <div id="escalations"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Instances</h2>
+      <div class="table-wrap" id="instances"></div>
+    </section>
+  </div>
+</div>
+<div class="tooltip" id="tooltip" role="status" hidden></div>
+<script src="/eagents/common.js"></script>
+<script src="/eagents/eagents.js"></script>
+</body>
+</html>

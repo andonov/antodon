@@ -1,0 +1,51 @@
+# Build output
+_build/
+.rebar3/
+rebar3.crashdump
+*.beam
+*.plt
+ebin/
+_rel/
+
+# Runtime state and crash dumps
+erl_crash.dump
+*.dump
+data/
+_run/
+_combined/
+Mnesia*/
+mnesia_data/
+priv/uploads/
+.erlang.cookie
+
+# Logs and test output
+*.log
+logs/
+ct_logs/
+
+# Archives from the move off /home/averato
+*.tgz
+
+# Secrets
+.env
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# The helper's build output
+helper/target/
+
+# Credentials: never committed
+config/*_token
+
+# examples: each one's own secrets
+examples/*/.env
+
+# Python bytecode
+__pycache__/
+*.pyc

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="404" viewBox="0 0 760 404" role="img" aria-labelledby="t d">
+  <title id="t">The FVLLMP stack</title>
+  <desc id="d">Five layers from top to bottom. L4, the application, uses the stack. L3, component-owner agents: eagent, open source. L2, development teams and audit, to come. L1, FVLLMP's services, to come. L0, the machines, to come.</desc>
+  <style>
+    .name { font: 600 17px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1b2230; }
+    .what { font: 14px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #5a6475; }
+    .id { font: 600 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #5a6475; }
+    .tag { font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #5a6475; }
+    .here .id, .here .tag { fill: #1f5fae; }
+  </style>
+  <rect width="760" height="404" rx="12" fill="#ffffff"/>
+  <g transform="translate(20,20)">
+    <rect width="720" height="64" rx="8" fill="#ffffff" stroke="#9aa4b5" stroke-dasharray="6 5"/>
+    <text class="id" x="20" y="38">L4</text>
+    <text class="name" x="70" y="28">The application</text>
+    <text class="what" x="70" y="49">what the layers below develop and run; the first was TechUPGRADE</text>
+    <rect x="578" y="21" width="124" height="22" rx="11" fill="none" stroke="#c9d0db"/>
+    <text class="tag" x="640" y="36" text-anchor="middle">uses the stack</text>
+  </g>
+  <g class="here" transform="translate(20,96)">
+    <rect width="720" height="64" rx="8" fill="#e7eef8" stroke="#1f5fae" stroke-width="2"/>
+    <text class="id" x="20" y="38">L3</text>
+    <text class="name" x="70" y="28">Component-owner agents: eagent</text>
+    <text class="what" x="70" y="49">an owner for each component and device</text>
+    <rect x="578" y="21" width="124" height="22" rx="11" fill="none" stroke="#1f5fae"/>
+    <text class="tag" x="640" y="36" text-anchor="middle">open source</text>
+  </g>
+  <g transform="translate(20,172)">
+    <rect width="720" height="64" rx="8" fill="#f1f3f7" stroke="#dde2ea"/>
+    <text class="id" x="20" y="38">L2</text>
+    <text class="name" x="70" y="28">Development teams and audit</text>
+    <text class="what" x="70" y="49">agents that plan and code; an independent audit grades their work</text>
+    <rect x="578" y="21" width="124" height="22" rx="11" fill="none" stroke="#c9d0db"/>
+    <text class="tag" x="640" y="36" text-anchor="middle">to come</text>
+  </g>
+  <g transform="translate(20,248)">
+    <rect width="720" height="64" rx="8" fill="#f1f3f7" stroke="#dde2ea"/>
+    <text class="id" x="20" y="38">L1</text>
+    <text class="name" x="70" y="28">FVLLMP's services</text>
+    <text class="what" x="70" y="49">the models, the router, memory, embeddings and the federation</text>
+    <rect x="578" y="21" width="124" height="22" rx="11" fill="none" stroke="#c9d0db"/>
+    <text class="tag" x="640" y="36" text-anchor="middle">to come</text>
+  </g>
+  <g transform="translate(20,324)">
+    <rect width="720" height="64" rx="8" fill="#f1f3f7" stroke="#dde2ea"/>
+    <text class="id" x="20" y="38">L0</text>
+    <text class="name" x="70" y="28">The machines</text>
+    <text class="what" x="70" y="49">hosts, GPUs, the network, and the installer that brings a new node up</text>
+    <rect x="578" y="21" width="124" height="22" rx="11" fill="none" stroke="#c9d0db"/>
+    <text class="tag" x="640" y="36" text-anchor="middle">to come</text>
+  </g>
+</svg>

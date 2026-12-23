@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# antodon (installed as /usr/bin/antodon, in the release as bin/antodon-cli) — the command line for headless servers (antodon_cli). Runs on
+# the release's own Erlang; ANTODON_HOME is the release (/usr/lib/antodon).
+# Most commands need root's token: sudo antodon status
+set -eu
+ANTODON_HOME="${ANTODON_HOME:-/usr/lib/antodon}"
+ERL=$(ls "$ANTODON_HOME"/erts-*/bin/erl 2>/dev/null | head -1 || true)
+[ -n "$ERL" ] || ERL=erl
+# the release's own erl boots its start_clean (kernel, stdlib); the rest
+# comes from the code path. A dev tree has no boot file: the default one.
+BOOT=$(ls "$ANTODON_HOME"/releases/*/start_clean.boot 2>/dev/null | head -1 || true)
+# The arguments go after -extra, verbatim: with "-run antodon_cli main
+# "$@"" erl ended the list at the first argument starting with "-", so
+# --hours, --all, --run ... never reached the command.
+exec "$ERL" ${BOOT:+-boot "${BOOT%.boot}"} -noshell -pa "$ANTODON_HOME"/lib/*/ebin \
+     -eval 'antodon_cli:main(init:get_plain_arguments())' -extra "$@"

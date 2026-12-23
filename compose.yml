@@ -1,0 +1,68 @@
+# Your own chat assistant, on this computer, in one command:
+#
+#   docker compose up -d          (the first start downloads two small models, about 2.2 GB)
+#   open http://localhost:8080
+#
+# Three containers: eagent (the chat, your documents, the assistant), a chat model and an embeddings model (both
+# llama.cpp, on the CPU). Settings are optional, in .env (see .env.example): another model, the port, a name.
+# Everything stays on this computer: eagent listens on 127.0.0.1 only.
+name: eagent
+services:
+  eagent:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      llm: {condition: service_healthy}
+      embed: {condition: service_healthy}
+    ports: ["127.0.0.1:${EAGENT_PORT:-8080}:8080"]
+    security_opt: ["seccomp=docker/seccomp-sandbox.json"]   # its code sandbox (run_code) makes namespaces
+    environment:
+      # the assistant and its chat at /, made at the first start
+      EAGENT_ASSISTANT: "true"
+      EAGENT_ASSISTANT_NAME: ${EAGENT_ASSISTANT_NAME:-Assistant}
+      EAGENT_HOME: /public/chat/assistant
+      # the chat model: the llm service below, or your own (any OpenAI-compatible endpoint: Ollama, vLLM, LM Studio)
+      AGENTS_LOCAL_ONLY: ${EAGENT_LOCAL_ONLY:-true}
+      LLM_TIER: local
+      VLLM_BASE_URL: ${LLM_BASE_URL:-http://llm:8080/v1}
+      VLLM_API_KEY: ${LLM_API_KEY:-none}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5-3b-instruct}
+      # the embeddings model: how your documents are searched by meaning
+      EMBEDDINGS_BASE_URL: ${EMBEDDINGS_BASE_URL:-http://embed:8080/v1}
+      EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-nomic-embed-text}
+      EMBEDDINGS_API_KEY: ${EMBEDDINGS_API_KEY:-none}
+      # the admin dashboard (/eagents) and the API: a token is made and kept in the data volume
+      # (docker compose exec eagent cat /data/admin_token), unless you set one in .env
+      AGENTS_API_TOKEN: ${EAGENT_API_TOKEN:-}
+      MQTT_ENABLED: "false"
+    volumes: ["data:/data"]
+  llm:
+    # Qwen2.5-3B-Instruct (Apache-2.0), 4-bit, on the CPU; another GGUF model with CHAT_MODEL_REPO / CHAT_MODEL_FILE
+    image: ghcr.io/ggml-org/llama.cpp:server
+    restart: unless-stopped
+    command: ["--host", "0.0.0.0", "--port", "8080",
+              "--hf-repo", "${CHAT_MODEL_REPO:-Qwen/Qwen2.5-3B-Instruct-GGUF}",
+              "--hf-file", "${CHAT_MODEL_FILE:-qwen2.5-3b-instruct-q4_k_m.gguf}",
+              "--alias", "${LLM_MODEL:-qwen2.5-3b-instruct}", "--jinja", "--ctx-size", "16384",
+              "--threads", "${CHAT_MODEL_THREADS:-4}"]
+    volumes: ["models:/root/.cache/llama.cpp"]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      interval: 10s
+      retries: 90
+  embed:
+    # nomic-embed-text v1.5 (Apache-2.0), for searching your documents
+    image: ghcr.io/ggml-org/llama.cpp:server
+    restart: unless-stopped
+    command: ["--host", "0.0.0.0", "--port", "8080", "--embedding", "--pooling", "mean",
+              "--hf-repo", "nomic-ai/nomic-embed-text-v1.5-GGUF", "--hf-file", "nomic-embed-text-v1.5.Q8_0.gguf",
+              "--alias", "nomic-embed-text", "--ctx-size", "8192", "--batch-size", "8192", "--ubatch-size", "8192",
+              "--threads", "2"]
+    volumes: ["models:/root/.cache/llama.cpp"]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      interval: 10s
+      retries: 90
+volumes:
+  data: {}
+  models: {}

@@ -1,0 +1,14 @@
+{application, vecstore, [
+    {description, "eagent's vector store: packed vectors, keywords, snapshots"},
+    {vsn, "1.0.0"},
+    {registered, [vecstore_sup]},
+    {applications, [kernel, stdlib]},
+    {licenses, ["Apache-2.0"]},
+    {mod, {vecstore_app, []}},
+    {env, [
+        %% where stores keep their snapshots; AGENTS_VECTORDB_DIR overrides it
+        {dir, "data/vectordb"},
+        %% a change is written within this long
+        {save_delay_ms, 2000}
+    ]}
+]}.

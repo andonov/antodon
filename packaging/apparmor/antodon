@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# AppArmor profile of Antodon's node (the Erlang VM of the release). R0:
+# complain mode, logging what it would refuse, so the enforcing profile of
+# R1 is written from what the node really does (plan W10.2).
+abi <abi/3.0>,
+include <tunables/global>
+
+# attach_disconnected: the node runs in systemd's sandbox (its own mount
+# namespace), where AppArmor sees /run/antodon/helper.sock as a path not
+# connected to /, and a failed name lookup is refused (EACCES) even in
+# complain mode: the node could not reach the helper (found on the first
+# real install)
+profile antodon /usr/lib/antodon/erts-*/bin/{beam.smp,erlexec,erl_child_setup,inet_gethost,epmd} flags=(complain, attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/openssl>
+  include <abstractions/ssl_certs>
+
+  /usr/lib/antodon/** mr,
+  /usr/lib/antodon/erts-*/bin/* ix,
+  /usr/bin/journalctl Cx -> journalctl,
+  /{usr/,}bin/{sh,bash,dash} ix,
+  /usr/bin/{snap,dpkg-query,who,id,stty} ix,
+
+  /etc/antodon/ r,
+  /etc/antodon/** r,
+  /etc/passwd r,
+  /etc/group r,
+  /etc/ufw/ufw.conf r,
+  /etc/ssh/sshd_config r,
+  /etc/ssh/sshd_config.d/** r,
+
+  owner /var/lib/antodon/** rwk,
+  /var/lib/dpkg/status r,
+  # web attacks: nginx's access logs (collect_nginx; _antodon is in adm)
+  /var/log/nginx/ r,
+  /var/log/nginx/*.log r,
+  /run/antodon/helper.sock rw,
+
+  @{PROC}/ r,
+  @{PROC}/[0-9]*/{stat,status,cmdline,comm} r,
+  @{PROC}/net/{tcp,tcp6,udp,udp6} r,
+  @{PROC}/sys/kernel/random/uuid r,
+  @{PROC}/@{pid}/** r,
+
+  network inet stream,
+  network inet6 stream,
+  # port knocking: one signed UDP packet to a peer (knock.erl)
+  network inet dgram,
+  network inet6 dgram,
+  network unix stream,
+
+  profile journalctl /usr/bin/journalctl flags=(complain, attach_disconnected) {
+    include <abstractions/base>
+    /usr/bin/journalctl mr,
+    /var/log/journal/** r,
+    /run/log/journal/** r,
+    /etc/machine-id r,
+  }
+}

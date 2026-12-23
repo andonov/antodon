@@ -1,0 +1,17 @@
+{application, detect, [
+    {description,  "Antodon's detection stage: derived signals, rules, IOCs"},
+    {vsn,          "0.1.0"},
+    {registered,   [detect_sup, detect_signals, detect_rules, detect_ioc, detect_campaign]},
+    {mod,          {detect_app, []}},
+    {applications, [kernel, stdlib, audit]},   %% audit first: content loads are recorded
+    {env, [
+        %% owner_rule_dir, owner_ioc_dir: the owner's own rules and lists
+        %% (/etc/antodon/rules.d, /etc/antodon/ioc.d; loaded when they exist);
+        %% rule_dirs, ioc_dirs: more directories of *.json rules / IOC lists;
+        %% on_hit: {M, F} for rule, correlation and IOC hits
+        {max_hits, 1000},
+        {on_hit, {detect_findings, on_hit}}
+    ]},
+    {modules, []},
+    {licenses, ["Apache-2.0"]}
+]}.

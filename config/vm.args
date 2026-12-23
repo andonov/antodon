@@ -1,0 +1,22 @@
+## No Erlang distribution: no node name, no cookie, no epmd, no
+## distribution port. A security product must not expose a remote shell.
+-start_epmd false
+
+## Async threads for I/O
++A 64
+
+## Allow large binaries / atoms
++t 1048576
++e 1048576
+
+## Increase process limit (agents spawn many processes)
++P 1048576
+
+## Enable heartbeat (uncomment for production)
+## -heart
+
+## Kernel poll for better I/O perf
++K true
+
+## Increase port limit
++Q 65536

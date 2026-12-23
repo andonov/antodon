@@ -1,0 +1,17 @@
+# The coding-agent example: the quickstart's eagent with its coding tools for one task at a time.
+# Used with the quickstart's file (see run_card.py); paths are relative to the quickstart's directory.
+services:
+  eagent:
+    environment:
+      # one task template: the coding tools (built into eagent's image) on /work/<card>, nothing else
+      EAGENT_TASK_TOOLS: >-
+        {"code": {"command": "/app/_build/code_mcp", "args": ["--root", "{worktree}"],
+                  "tool_timeout_ms": 600000, "params": {"worktree": "^/work/[a-z0-9_-]+$"}}}
+      EAGENT_MAX_TOOL_ROUNDS: "16"
+      EAGENT_AGENT_TIMEOUT_MS: "1800000"     # a stage may take a slow model many minutes
+      # the card's directory belongs to your user, eagent runs as another: git must not refuse it
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+    volumes:
+      - ../coding-agent/work:/work

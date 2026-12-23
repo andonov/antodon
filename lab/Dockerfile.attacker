@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# The lab's attacker: an SSH client and sshpass, nothing else (own lab only).
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update -qq && apt-get install -y -qq openssh-client sshpass >/dev/null && rm -rf /var/lib/apt/lists/*

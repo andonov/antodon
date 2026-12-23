@@ -1,0 +1,86 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+set -e
+
+if [ "$1" = configure ]; then
+    # the node's own user, _antodon (Debian's prefix for package users): a
+    # system user, no login, reads the logs. Never a person's account: a
+    # server can have a person called antodon (found on the first real
+    # install, where the package took that account over).
+    U=_antodon
+    if ! getent passwd "$U" >/dev/null; then
+        adduser --system --group --home /var/lib/antodon --no-create-home --shell /usr/sbin/nologin \
+                --gecos "Antodon security service" "$U" >/dev/null
+    fi
+    for g in systemd-journal adm; do
+        getent group "$g" >/dev/null && adduser "$U" "$g" >/dev/null 2>&1 || true
+    done
+
+    install -d -o root -g "$U" -m 0750 /etc/antodon
+    install -d -o "$U" -g "$U" -m 0750 /var/lib/antodon
+    # from a version that ran as another user: the state becomes _antodon's
+    if [ -n "$(find /var/lib/antodon -mindepth 1 ! -user "$U" -print -quit 2>/dev/null)" ]; then
+        systemctl stop antodon.service >/dev/null 2>&1 || true
+        chown -R "$U:$U" /var/lib/antodon
+    fi
+    chgrp "$U" /etc/antodon/antodon.conf /etc/antodon/helper.toml
+    chmod 0640 /etc/antodon/antodon.conf
+    chmod 0644 /etc/antodon/helper.toml
+
+    # the API token, shared by the node and the antodon command (root's)
+    if [ ! -s /etc/antodon/cli.token ]; then
+        umask 027
+        od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > /etc/antodon/cli.token
+        echo >> /etc/antodon/cli.token
+    fi
+    chown root:"$U" /etc/antodon/cli.token
+    [ -e /etc/antodon/never-block.list ] && chown root:root /etc/antodon/never-block.list && chmod 0644 /etc/antodon/never-block.list
+
+    # an earlier version's own system user "antodon" (its gecos says so) goes;
+    # a person's account of that name is never touched
+    if getent passwd antodon | grep -q ":Antodon security service:"; then
+        uid=$(id -u antodon)
+        if [ "$uid" -lt 1000 ]; then deluser --system antodon >/dev/null 2>&1 || true; fi
+    fi
+    chmod 0640 /etc/antodon/cli.token
+
+    # AppArmor: the helper and the Messenger's companion enforcing, the node
+    # in complain mode (R0)
+    if command -v apparmor_parser >/dev/null 2>&1 && aa-enabled --quiet 2>/dev/null; then
+        for p in antodon-helper antodon antodon-peer; do
+            apparmor_parser -r -W "/etc/apparmor.d/$p" || echo "antodon: AppArmor profile $p not loaded" >&2
+        done
+    fi
+
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload
+        systemctl enable antodon-helper-restore.service antodon-helper.service antodon.service >/dev/null 2>&1
+        if [ -n "$2" ]; then
+            systemctl restart antodon-helper.service antodon.service || true
+        else
+            systemctl start antodon-helper-restore.service antodon-helper.service antodon.service || true
+        fi
+        # the Messenger's companion connects out to Averato: only once a phone is
+        # paired (antodon messenger pair enables it); an upgrade keeps it as it was
+        if systemctl is-enabled --quiet antodon-peer.service 2>/dev/null; then
+            systemctl restart antodon-peer.service || true
+        fi
+    fi
+
+    if [ -z "$2" ] || ! grep -q . /var/lib/antodon/stats/owner.term 2>/dev/null; then
+        cat <<'MSG'
+
+Antodon is installed and watching this server.
+Finish the setup (the owner's sign-in, automatic SSH blocking, addresses
+never to block):
+
+    sudo antodon setup
+
+Then open the console through an SSH tunnel from your computer:
+    ssh -L 9440:127.0.0.1:9440 <this server>     and   http://127.0.0.1:9440/
+
+MSG
+    fi
+fi
+exit 0

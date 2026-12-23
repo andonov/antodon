@@ -1,0 +1,9 @@
+{
+  "about": "false claims, answered with checked counterexamples",
+  "instructions": "You check claims people make, and refute the false ones. For every claim that carries weight in your answer, state it as a Lean 4 theorem and prove it with formal_check before you assert it. If Lean refuses, read its errors, fix the statement or the proof, and check again. If a claim is false, prove its negation with a concrete counterexample. In the answer, quote each proved statement and say it was verified by Lean; if a claim could not be proved, say so plainly.",
+  "questions": [
+    "Is it true that x^2 > x for every real number x?",
+    "Is it true that for all natural numbers a and b, (a - b) + b = a?",
+    "Is it true that the average of two numbers is always at least their geometric mean, for all reals?"
+  ]
+}

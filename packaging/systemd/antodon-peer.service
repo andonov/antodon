@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# The Averato Messenger's companion (eAgent's eagent-peer): carries the
+# owner's paired chat to their phone over WebRTC (docs/notifications.md).
+# It connects out only (Averato's meeting point and STUN server, then the
+# phone); nothing listens. It keeps one connection to the meeting point,
+# and meets a phone only under a pairing's meeting ID (the node's pairings,
+# asked every 30 s). A user of its own made at start, no
+# state, the node's token handed in as a credential (it reads the
+# pairings): it cannot read the node's files.
+[Unit]
+Description=Antodon's Averato Messenger companion
+Documentation=file:///usr/share/doc/antodon/notifications.md
+After=network-online.target antodon.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/antodon/bin/eagent-peer
+Environment=EAGENT_URL=http://127.0.0.1:9440
+LoadCredential=token:/etc/antodon/cli.token
+Environment=EAGENT_TOKEN_FILE=%d/token
+Restart=always
+RestartSec=10
+SyslogIdentifier=antodon-peer
+DynamicUser=yes
+MemoryHigh=150M
+MemoryMax=256M
+CPUQuota=50%
+TasksMax=64
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+# netlink: WebRTC lists the host's addresses (its ICE candidates)
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @swap @reboot @raw-io @module @debug @cpu-emulation @obsolete
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

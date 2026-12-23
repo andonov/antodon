@@ -1,0 +1,19 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# antodon-start — starts the Antodon release in the foreground (systemd's
+# ExecStart): reads /etc/antodon/antodon.conf (ANTODON_CONF overrides),
+# keeps state in /var/lib/antodon unless the file says otherwise.
+set -euo pipefail
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+export ANTODON_CONF="${ANTODON_CONF:-/etc/antodon/antodon.conf}"
+export ANTODON_DATA_DIR="${ANTODON_DATA_DIR:-/var/lib/antodon}"
+# shellcheck source=../../scripts/antodon-env.sh
+. "$HERE/antodon-env.sh"
+# the API token the antodon command uses too (the package makes it)
+if [ -z "${AGENTS_API_TOKEN:-}" ] && [ -r "${ANTODON_TOKEN_FILE:-/etc/antodon/cli.token}" ]; then
+    AGENTS_API_TOKEN="$(tr -d ' \r\n' < "${ANTODON_TOKEN_FILE:-/etc/antodon/cli.token}")"
+    export AGENTS_API_TOKEN
+fi
+exec "$HERE/antodon" -noshell "$@"

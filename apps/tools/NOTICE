@@ -1,0 +1,46 @@
+eagent tools — third-party code
+
+src/beamai/ is copied from BeamAI (Apache License 2.0, see LICENSE-beamai):
+
+  beamai_extra  https://github.com/TTalkPro/beamai_extra  commit bcd77ac (tag 2.0.0)
+    apps/beamai_mcp/src/client/beamai_mcp_client.erl, _client_sup.erl,
+    _client_registry.erl; apps/beamai_mcp/src/transport/*.erl;
+    apps/beamai_mcp/src/beamai_mcp_types.erl, beamai_mcp_jsonrpc.erl;
+    apps/beamai_mcp/include/beamai_mcp.hrl
+  beamai        https://github.com/TTalkPro/beamai  commit 08aa844 (v2.0.0)
+    apps/beamai_core: beamai_jsonrpc.erl, beamai_utils.erl, beamai_sse.erl
+
+Copyright the BeamAI authors. Taken: the MCP client (protocol 2025-11-25)
+with its stdio, HTTP and SSE transports. Changes, each marked "eagent:":
+  beamai_mcp_client.erl            the connecting state ignores stray
+                                   messages, as the other states do
+  beamai_mcp_transport_http_gun.erl send/2 waits for the reply (up to the
+                                   request that answers it, past SSE
+                                   notifications) and queues it; recv/2 reads
+                                   only that queue. Upstream polled recv(0),
+                                   which cancelled requests whose reply had not
+                                   arrived yet, let the client's event loop
+                                   drop gun's reply messages, and reported
+                                   "no pending request" (a disconnect) after
+                                   every reply, so HTTP servers did not work
+                                   through the client. Calls to one HTTP server
+                                   now run one at a time.
+  beamai_mcp_client.erl            messages the client's event loop gets but
+                                   does not handle are offered to the
+                                   transport (handle_info/2) instead of dropped
+  beamai_mcp_transport_stdio.erl   handle_info/2: port data joins the buffer,
+                                   an exit is reported by the next recv/2
+  beamai_mcp_transport_sse_gun.erl handle_info/2: stream events become queued
+                                   messages; the POST connection asks for one
+                                   protocol over plain TCP (gun 2.1)
+  beamai_mcp_transport_stdio.erl   close/1 also ends the server process (some
+                                   servers outlive a closed stdin)
+  both HTTP and SSE transports     skip SSE events with empty data (servers
+                                   such as the MCP reference server open each
+                                   reply stream with an id-only priming event,
+                                   which was taken for the reply)
+Without the three handle_info changes, stdio and SSE servers connected but their replies
+were lost: the client's event loop received the port and stream messages
+before the transport's polling recv(0) could, and dropped them. Not taken: the MCP
+server, beamai's agent, LLM clients and tools. eagent's own code (tools_*)
+uses them to give instances tools from MCP servers.

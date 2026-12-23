@@ -1,0 +1,15 @@
+{application, tools, [
+    {description, "Tools for eagent instances from MCP servers (client: BeamAI's beamai_mcp, see NOTICE)"},
+    {vsn, "0.1.0"},
+    {registered, [tools_sup, tools_mcp]},
+    {mod, {tools_app, []}},
+    {applications, [kernel, stdlib, crypto, ssl, gun, models, agents]},
+    {env, [
+        %% MCP servers the instances may use. Each: #{name, transport => http,
+        %% url, headers?} or #{name, transport => stdio, command, args?}.
+        %% EAGENT_MCP_SERVERS (JSON, same fields) adds to these.
+        {mcp_servers, []},
+        {tool_timeout_ms, 60000}
+    ]},
+    {licenses, ["Apache-2.0", "MIT"]}
+]}.

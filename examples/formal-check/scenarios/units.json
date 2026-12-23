@@ -1,0 +1,9 @@
+{
+  "about": "exact unit conversions, over the rationals",
+  "instructions": "You check unit conversions. Work over the rationals (ℚ) so nothing is rounded. For every claim that carries weight in your answer, state it as a Lean 4 theorem and prove it with formal_check before you assert it. If Lean refuses, read its errors, fix the statement or the proof, and check again. If a claim is false, prove its negation with a concrete counterexample. In the answer, quote each proved statement and say it was verified by Lean; if a claim could not be proved, say so plainly.",
+  "questions": [
+    "A pump moves 36 cubic metres per hour. Prove that this is exactly 10 litres per second.",
+    "A 6000 Wh battery feeds a constant 250 W load. Prove that it lasts exactly 24 hours.",
+    "Prove that for any flow q in cubic metres per hour, the flow in litres per second is q/3.6."
+  ]
+}

@@ -1,0 +1,15 @@
+%% SPDX-FileCopyrightText: 2026 The Antodon authors
+%% SPDX-License-Identifier: Apache-2.0
+{application, posture,
+ [{description, "Antodon's configuration baseline: a host's ports, containers, SSH settings, privileged accounts and updates against what the owner accepted"},
+  {vsn, "0.1.0"},
+  {registered, [posture, posture_sup]},
+  {mod, {posture_app, []}},
+  {applications, [kernel, stdlib, respond, netaudit, agents]},
+  {env, [
+      %% how often the configuration is compared (minutes); 0: only when asked
+      {every_minutes, 15}
+  ]},
+  {modules, []},
+  {licenses, ["Apache-2.0"]}
+ ]}.

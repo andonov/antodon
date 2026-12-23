@@ -1,0 +1,18 @@
+%% SPDX-FileCopyrightText: 2026 The Antodon authors
+%% SPDX-License-Identifier: Apache-2.0
+{application, fleet,
+ [{description, "Antodon's fleet controller: several protected hosts seen together; an attacker blocked once, everywhere"},
+  {vsn, "0.1.0"},
+  {registered, [fleet_ctl, fleet_sup]},
+  {mod, {fleet_app, []}},
+  {applications, [kernel, stdlib, inets, ssl, detect, posture]},
+  {env, [
+      %% the hosts: [#{name, url, token_file}]; none: the controller is off
+      {members, []},
+      %% shadow: only says what it would do; act: sends the goals
+      {mode, shadow},
+      {every_s, 30}
+  ]},
+  {modules, []},
+  {licenses, ["Apache-2.0"]}
+ ]}.

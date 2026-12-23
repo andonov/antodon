@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# AppArmor profile of the Averato Messenger's companion (enforcing). It may:
+# read its token (a systemd credential), resolve names and check
+# certificates, list the host's addresses, and talk over TCP and UDP (the
+# node on 127.0.0.1, Averato's meeting point and STUN server, the phone).
+# No other file, no program.
+
+abi <abi/3.0>,
+
+include <tunables/global>
+
+profile antodon-peer /usr/lib/antodon/bin/eagent-peer flags=(enforce, attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/ssl_certs>
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+
+  /usr/lib/antodon/bin/eagent-peer mr,
+
+  # its token, handed in by systemd (LoadCredential)
+  /run/credentials/antodon-peer.service/ r,
+  /run/credentials/antodon-peer.service/token r,
+
+  # the Go runtime
+  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  @{PROC}/sys/net/core/somaxconn r,
+  @{PROC}/@{pid}/net/ r,
+  @{PROC}/@{pid}/net/** r,
+}

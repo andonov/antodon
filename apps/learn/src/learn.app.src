@@ -1,0 +1,23 @@
+{application, learn, [
+    {description, "Recursive learning framework for AI agents — Erlang/OTP"},
+    {vsn, "0.8.0"},
+    {registered, [learn_sup, learn_store, learn_engine]},
+    {mod, {learn_app, []}},
+    {applications, [
+        kernel, stdlib, crypto, inets, ssl,
+        jiffy, hackney,
+        models          %% models:endpoint/2: the product's model policy
+        %% No esqlite — storage is mem0 (REST) + ETS
+        %% For eagents integration: add agents, vecstore, openai
+    ]},
+    {env, [
+        {vllm_base_url, "http://localhost:8000/v1"},
+        {vllm_api_key,  "none"},
+        {llm_model,     "meta-llama/Llama-3.1-8B-Instruct"},
+        {mem0_base_url, "http://localhost:8888"},
+        {mem0_api_key,  ""},
+        {mem0_user_id,  "agentlearn"},
+        {mem0_agent_id, "knowledge"}
+    ]},
+    {licenses, ["Apache-2.0"]}
+]}.

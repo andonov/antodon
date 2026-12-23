@@ -1,0 +1,76 @@
+Antodon
+Copyright 2026 The Antodon authors
+
+Licensed under the Apache License, Version 2.0 (LICENSE). Each file's
+copyright and licence are declared by its SPDX header or in REUSE.toml.
+
+Antodon is built on eagent (Copyright 2026 Quanterall, Apache-2.0) and
+includes eSE, the eagent Swarm Engine (apps/ese; Copyright 2026 Quanterall,
+Apache-2.0, its own NOTICE in apps/ese/NOTICE). Parts of eagent are left out
+or changed: docs/BASE.md. eagent's NOTICE follows, as it ships with eagent.
+
+------------------------------------------------------------------------------
+eagent's NOTICE
+------------------------------------------------------------------------------
+
+eagent
+Copyright 2026 Quanterall
+
+Licensed under the Apache License, Version 2.0 (LICENSE). eagent's own code
+is Quanterall's. The third-party code it contains keeps its own copyright
+and licence, as listed below; each is compatible with Apache-2.0.
+
+Credits and third-party code
+
+eagent stands on the work of others. Thank you.
+
+agents.erl, by Arthur M. Collé
+  https://github.com/arthurcolle/agents.erl
+  eagent began from agents.erl: its agents, their tools and the knowledge
+  retrieval API in apps/agents and apps/models started as agents.erl's code.
+  Copyright (c) 2024 Arthur M. Collé. MIT License: the full text is in
+  apps/agents/LICENSE-agents.erl.
+
+ErlVectorDB, by the ErlVectorDB Contributors
+  https://github.com/Modzer0/Erlvectordb
+  eagent's knowledge bases were first kept in ErlVectorDB (GPL-3.0-or-later),
+  copied into eagent and modified, from 2026-10 to 2026-11. On 2026-11-28 it
+  was replaced by apps/vecstore, written for eagent; no ErlVectorDB code
+  remains. vecstore reads stores ErlVectorDB wrote (their file format) and
+  converts them once.
+
+alcove, by Michael Santos
+  https://github.com/msantos/alcove
+  The sandbox (apps/sandbox) confines every code run with alcove: its user,
+  process and network namespaces, chroot, rlimits and seccomp. A dependency
+  (hex package alcove 1.0.1), not copied. Copyright (c) 2014-2026, Michael
+  Santos. ISC License.
+
+BeamAI, by the BeamAI authors
+  https://github.com/TTalkPro/beamai, https://github.com/TTalkPro/beamai_extra
+  The MCP client in apps/tools. Apache License 2.0: apps/tools/NOTICE and
+  apps/tools/LICENSE-beamai.
+
+The STEM Agent paper, by Alfred Shen and Aaron Shen
+  https://arxiv.org/abs/2603.22359
+  eagent's cognitive pipeline (perceive, adapt, skill match, reason, plan,
+  execute, learn, respond) and its skill lifecycle (progenitor, committed,
+  mature, apoptosis) follow the concepts of this paper, implemented in
+  Erlang (the paper's own implementation is TypeScript). How eagent follows
+  it, and where it differs: docs/STEM.md.
+
+NCM (Next-Concept Modeling), by Kumbong, Khare, Mlauzi, Woen, Ding,
+Buchanan, Arora, Mirhoseini and Ré (HazyResearch)
+  https://github.com/HazyResearch/ncm
+  The local coarse-to-fine models in apps/ncm, copied unchanged. MIT
+  License: apps/ncm/NOTICE and apps/ncm/priv/ncm/LICENSE.
+
+The other dependencies (cowboy, jsx, gun, emqtt and more) are listed with
+their versions in rebar.lock, each under its own licence: all of them ISC,
+MIT, BSD or Apache-2.0.
+
+eagent's Docker image also contains separate programs, installed when the
+image is built, each under its own licence: Erlang/OTP and Elixir
+(Apache-2.0), and in the sandbox's root Alpine Linux's packages, among them
+BusyBox (GPL-2.0), Python (PSF) and Lua (MIT). Their sources are those of
+the Alpine Linux and Debian releases the image is built from.

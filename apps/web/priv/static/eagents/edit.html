@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eagent profile</title>
+<link rel="stylesheet" href="/eagents/fvllmp-dashboard.css">
+<link rel="stylesheet" href="/eagents/eagents.css">
+</head>
+<body class="fvd">
+<div class="container">
+  <nav class="topnav"><a href="/eagents">Dashboard</a><a href="/eagents/instances.html">Instances</a></nav>
+  <header>
+    <h1 id="title">New instance</h1>
+    <p class="subtitle">An instance's profile: what it is, who owns it, what it may use, its metrics and their normal ranges.</p>
+  </header>
+  <p class="error" id="error" hidden></p>
+
+  <section class="card" id="template-card" hidden>
+    <div class="chart-head"><h2>From a template <span class="dim">a ready profile with placeholders</span></h2></div>
+    <form id="tpl-form" class="form-grid">
+      <label for="tpl">Template</label><select id="tpl"></select>
+      <label for="tpl-id">New id</label><input type="text" id="tpl-id" placeholder="e.g. pump-07">
+      <label for="tpl-vars">Values</label><textarea id="tpl-vars" rows="3" placeholder='{"line": "3", "contact": "owner@example.com"}'></textarea>
+      <span></span><span><button type="submit">Create from the template</button></span>
+    </form>
+  </section>
+
+  <section class="card">
+    <form id="form" class="form-grid">
+      <label for="f-id">Id</label><input type="text" id="f-id" placeholder="lowercase letters, digits, - (e.g. pump-07)">
+      <label for="f-name">Name</label><input type="text" id="f-name">
+      <label for="f-kind">Kind</label>
+      <select id="f-kind"><option>device</option><option>component</option><option>software</option><option>person</option></select>
+      <label for="f-desc">Description</label><input type="text" id="f-desc">
+      <label for="f-owner">Owner</label><input type="text" id="f-owner" placeholder="name">
+      <label for="f-contact">Owner's contact</label><input type="text" id="f-contact" placeholder="e-mail (for notify_owner and alerts)">
+      <label for="f-instr">Instructions</label><textarea id="f-instr" rows="7"></textarea>
+      <span class="hint muted">How it should answer: which tools for what, what to say, what never to do.</span>
+      <label>Tools</label><div id="f-tools" class="tool-pick"></div>
+      <label>Metrics</label><div><div id="f-metrics" class="metric-rows"></div><button type="button" id="add-metric">Add a metric</button></div>
+      <span class="hint muted">Name as the device reports it; a min or max makes eagent watch it and alert outside the range.</span>
+      <label for="f-deps">Depends on</label><input type="text" id="f-deps" placeholder="instance ids, separated by commas">
+      <label for="f-consults">Consults</label><input type="text" id="f-consults" placeholder="instance ids, separated by commas">
+      <label for="f-docs">Documents domain</label><input type="text" id="f-docs" placeholder="default: its id">
+      <label for="f-fast">Fast path</label><label><input type="checkbox" id="f-fast" checked> answer routine questions from learned procedures, without the model</label>
+      <span></span><span><button type="submit" id="save">Save</button> <button type="button" id="delete" hidden>Delete this instance</button> <span class="muted" id="msg"></span></span>
+    </form>
+  </section>
+</div>
+<script src="/eagents/common.js"></script>
+<script src="/eagents/edit.js"></script>
+</body>
+</html>

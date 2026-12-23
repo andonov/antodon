@@ -1,0 +1,40 @@
+{
+  "note": "TEST VECTOR for the post-quantum layer (AGENT_PEER_PROTOCOL.md 8.2), made with frontend/src/lib/agentpq.js and checked with Node crypto. Not secret.",
+  "hkdf": "HKDF-SHA256(ikm = shared_secret, salt = K, info = \"apm-agent-pq|\" + link + \"|\" + phone_fp + \"|\" + agent_fp + \"|\" + direction + \"|\" + channel), 32 bytes",
+  "seal": "AES-256-GCM, nonce = 4 zero bytes + counter (8 bytes, big-endian), plaintext = the frame as JSON.stringify text (UTF-8), c = base64(ciphertext || tag)",
+  "inputs": {
+    "shared_secret": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+    "K": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+    "link": "7e57e57e-0000-4000-8000-000000000001",
+    "phone_fp": "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99",
+    "agent_fp": "11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00"
+  },
+  "keys": {
+    "phone>agent|agent": "f7e75a89c530b37c6e55a3136ee1e1d425eff595dd1329eb8c2b3dda76ca1c0d",
+    "agent>phone|agent": "97f722175cf97c3acaa181d0633fa3e1f63d3b3527cb4e6deef6c677dc969bed",
+    "phone>agent|audio": "b96b69d57d1ba8f8426ad87fffc4b0f9e803ae0115c0075cc4f600b1d1533a71",
+    "agent>phone|audio": "6189c29f847734d0858e3f25c8a3f40bcc75303e07726f2026d9fea0ada109af"
+  },
+  "frames": [
+    {
+      "direction": "phone>agent",
+      "channel": "agent",
+      "plaintext": "{\"type\":\"message\",\"conversation\":\"c-1\",\"message\":{\"id\":\"m-1\",\"text\":\"Pump state?\",\"at\":\"2026-12-01T10:00:00Z\"}}",
+      "sealed": {
+        "type": "pq",
+        "n": 0,
+        "c": "5Pj2EblOokl6ZHpp4XbrJ+hQqr1xJnm//g7YmyThlMIURrHi5VFU3pqmj6sgm4EIhinETs7amjqIhkkHxh7gdIIh6ccM1zR8MPtTi+I9RVFNq39wKfPi405/UGNbEVt5vqQ/vYi2iWEvwQ2hDM7Ld5iC4bOGexCxaRdT+Lv95w=="
+      }
+    },
+    {
+      "direction": "agent>phone",
+      "channel": "agent",
+      "plaintext": "{\"type\":\"reply\",\"conversation\":\"c-1\",\"reply\":{\"id\":\"r-1\",\"text\":\"Running, 2.1 bar.\",\"at\":\"2026-12-01T10:00:02Z\"},\"cursor\":\"r-1\"}",
+      "sealed": {
+        "type": "pq",
+        "n": 0,
+        "c": "ol/r0J1JwUmaePbgHN1nVHblQpeYeDjlkgmQS6aesUZE/kJWHMYtPyInackGUUIxXYSAT5OoVRgV0JV+baZNxEh0vUxCxI4adOm6g8M6vlowLY3/7oBmxr9blzs/VQqdvFaz6ADFzRhp3swl9SMAYOUzu9rD2CwGyVjZ4PDeeK7wu5cobdwiz2woueVVezkC"
+      }
+    }
+  ]
+}

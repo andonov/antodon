@@ -1,0 +1,44 @@
+{application, agents, [
+    {description,  "eagent's core: instances, the pipeline, procedures, monitoring, owners and their tools"},
+    {vsn,          "0.1.0"},
+    {registered,   [
+        agent_sup,
+        agent_supervisor,
+        agent_registry,
+        agent_tools,
+        vector_knowledge_store,
+        device_profiles,
+        device_metrics,
+        procedure_store,
+        eagent_monitor,
+        eagent_stats,
+        eagent_approvals,
+        eagent_owners,
+        eagent_golden,
+        eagent_metrics,
+        eagent_events,
+        eagent_webhooks,
+        eagent_client_urls,
+        eagent_templates,
+        eagent_notify,
+        eagent_limits,
+        eagent_db
+    ]},
+    {mod,          {agent, []}},
+    {applications, [
+        kernel,
+        stdlib,
+        audit,      %% the audit log starts first (approvals, profiles)
+        inets,
+        ssl,
+        crypto,
+        jsx,
+        models,
+        vecstore,
+        gen_smtp
+    ]},
+    {env, []},
+    {modules, []},
+    {licenses, ["Apache-2.0"]},
+    {links, [{"GitHub", "https://github.com/arthurcolle/agents.erl"}]}
+]}.

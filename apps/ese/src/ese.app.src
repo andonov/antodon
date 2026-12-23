@@ -1,0 +1,10 @@
+{application, ese,
+ [{description, "eSE, the eagent Swarm Engine: owners of many entities (light processes and full eagents), their managers and one simulation clock"},
+  {vsn, "0.7.0"},
+  {registered, []},
+  {applications, [kernel, stdlib, crypto]},
+  %% a library: the domain's application starts ese_sup under its own tree (ese_sup:start_link/0);
+  %% no env here, so values set before the app is loaded are kept (every default is in the code)
+  {env, []},
+  {licenses, ["Apache-2.0"]}
+ ]}.

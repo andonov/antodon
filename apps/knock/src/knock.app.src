@@ -1,0 +1,21 @@
+%% SPDX-FileCopyrightText: 2026 The Antodon authors
+%% SPDX-License-Identifier: Apache-2.0
+{application, knock,
+ [{description, "Port knocking between Antodon hosts: signed single packets that open SSH for a peer"},
+  {vsn, "0.1.0"},
+  {registered, [knock, knock_sup]},
+  {mod, {knock_app, []}},
+  {applications, [kernel, stdlib, crypto, respond, audit, netaudit]},
+  {env, [
+      %% the peers: name, public key, [host[:port]], [from=CIDR,...], [ttl=S]
+      {peers_file, "/etc/antodon/knock-peers"},
+      %% this host's key (made at first start); default under ANTODON_DATA_DIR
+      {key_file, undefined},
+      %% the port peers listen on, when a peer's line gives none
+      {default_port, 62201},
+      %% how long a knock asks SSH to stay open (seconds)
+      {ttl_s, 120}
+  ]},
+  {modules, []},
+  {licenses, ["Apache-2.0"]}
+ ]}.

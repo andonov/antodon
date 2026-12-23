@@ -1,0 +1,53 @@
+# eagent quickstart: eagent and a small local model, nothing else.
+#   cp .env.example .env    (then set EAGENT_API_TOKEN to a long random string)
+#   docker compose up -d     (the first start downloads the model, about 2 GB)
+#   ./try.sh
+name: eagent-quickstart
+services:
+  llm:
+    # llama.cpp's OpenAI-compatible server, on the CPU: Qwen2.5-3B-Instruct (Apache-2.0), 4-bit
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command: ["--host", "0.0.0.0", "--port", "8080",
+              "--hf-repo", "Qwen/Qwen2.5-3B-Instruct-GGUF", "--hf-file", "qwen2.5-3b-instruct-q4_k_m.gguf",
+              "--alias", "qwen2.5-3b-instruct", "--jinja", "--ctx-size", "16384", "--threads", "4"]
+    volumes: ["models:/root/.cache/llama.cpp"]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      interval: 10s
+      retries: 60
+  eagent:
+    build: ../..
+    depends_on:
+      llm: {condition: service_healthy}
+    ports: ["127.0.0.1:${EAGENT_PORT:-8080}:8080"]
+    security_opt: ["seccomp=../../docker/seccomp-sandbox.json"]   # its code sandbox makes namespaces
+    environment:
+      AGENTS_API_TOKEN: ${EAGENT_API_TOKEN:?set EAGENT_API_TOKEN in .env}
+      # the model: the llm service below, or any OpenAI-compatible endpoint (.env: LLM_BASE_URL, LLM_MODEL,
+      # LLM_API_KEY; a remote one also EAGENT_LOCAL_ONLY=false)
+      AGENTS_LOCAL_ONLY: ${EAGENT_LOCAL_ONLY:-true}
+      LLM_TIER: local
+      VLLM_BASE_URL: ${LLM_BASE_URL:-http://llm:8080/v1}
+      VLLM_API_KEY: ${LLM_API_KEY:-none}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5-3b-instruct}
+      MQTT_ENABLED: "false"
+    volumes: ["data:/data"]
+  # Chat with your instances from your phone, in the Averato Messenger, with no public address: the companion
+  # carries the chat over a direct, encrypted WebRTC connection (tools/peer). Opt in:
+  #   docker compose --profile averato up -d
+  # then pair an instance with the code the messenger shows (On my computer): /averato pair <code> in the prompt.
+  peer:
+    profiles: ["averato"]
+    build: ../../tools/peer
+    depends_on: [eagent]
+    # the host's network: its IPv6 and no extra NAT, so the phone can reach it directly (Linux; with Docker
+    # Desktop, run eagent-peer on the host instead)
+    network_mode: host
+    environment:
+      EAGENT_URL: http://127.0.0.1:${EAGENT_PORT:-8080}
+      EAGENT_API_TOKEN: ${EAGENT_API_TOKEN:?set EAGENT_API_TOKEN in .env}
+      AVERATO_RV_URL: ${AVERATO_RV_URL:-wss://averato.com/ws/rv}
+    restart: unless-stopped
+volumes:
+  models: {}
+  data: {}

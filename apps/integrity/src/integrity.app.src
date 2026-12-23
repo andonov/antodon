@@ -1,0 +1,17 @@
+%% SPDX-FileCopyrightText: 2026 The Antodon authors
+%% SPDX-License-Identifier: Apache-2.0
+{application, integrity,
+ [{description, "Antodon's file integrity checks: the files an attacker changes to stay, and system binaries against their packages"},
+  {vsn, "0.1.0"},
+  {registered, [integrity, integrity_sup]},
+  {mod, {integrity_app, []}},
+  {applications, [kernel, stdlib, crypto, respond, agents]},
+  {env, [
+      %% how often the watched files are compared (minutes); 0: only when asked
+      {every_minutes, 15},
+      %% system binaries against their packages' checksums (hours)
+      {binaries_every_hours, 24}
+  ]},
+  {modules, []},
+  {licenses, ["Apache-2.0"]}
+ ]}.

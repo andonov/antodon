@@ -1,0 +1,351 @@
+[
+ {
+  "id": "antodon-r0-ssh-failed-logon",
+  "name": "ssh_failed_logon",
+  "title": "Failed SSH logon",
+  "level": "low",
+  "status": "stable",
+  "description": "A failed SSH authentication attempt: sshd's one \"Failed <method> for ...\" line per attempt (its notices about the same attempt, PAM's lines, \"Invalid user\" and disconnects, are not counted again). Feeds the brute-force and spray correlations; no finding alone.",
+  "logsource": {
+   "product": "linux",
+   "service": "sshd"
+  },
+  "detection": {
+   "selection": {
+    "class_uid": 3002,
+    "activity_id": 1,
+    "status_id": 2
+   },
+   "attempt": {
+    "message|startswith": "Failed "
+   },
+   "condition": "selection and attempt"
+  },
+  "tags": [
+   "attack.credential_access",
+   "attack.t1110"
+  ]
+ },
+ {
+  "id": "antodon-r0-ssh-logon",
+  "name": "ssh_logon",
+  "title": "Successful SSH logon",
+  "level": "informational",
+  "status": "stable",
+  "description": "A successful SSH logon (feeds the success-after-brute-force correlation; no finding alone).",
+  "logsource": {
+   "product": "linux",
+   "service": "sshd"
+  },
+  "detection": {
+   "selection": {
+    "class_uid": 3002,
+    "activity_id": 1,
+    "status_id": 1
+   },
+   "condition": "selection"
+  },
+  "tags": [
+   "attack.initial_access",
+   "attack.t1078"
+  ]
+ },
+ {
+  "id": "antodon-r0-privilege-failed",
+  "name": "privilege_escalation_failed",
+  "title": "Failed privilege escalation",
+  "level": "low",
+  "status": "stable",
+  "description": "A failed sudo or su attempt (feeds the burst correlation; no finding alone).",
+  "logsource": {
+   "product": "linux",
+   "service": "sudo"
+  },
+  "detection": {
+   "selection": {
+    "class_uid": 3002,
+    "activity_id": 7,
+    "status_id": 2
+   },
+   "condition": "selection"
+  },
+  "tags": [
+   "attack.privilege_escalation",
+   "attack.t1548.003"
+  ]
+ },
+ {
+  "id": "antodon-r0-user-created",
+  "name": "user_created",
+  "title": "New local user account",
+  "level": "medium",
+  "status": "stable",
+  "description": "A local user account was created. Expected when an administrator adds a user; otherwise a common way to keep access.",
+  "logsource": {
+   "product": "linux",
+   "service": "accounts"
+  },
+  "detection": {
+   "selection": {
+    "class_uid": 3001,
+    "activity_id": 1
+   },
+   "condition": "selection"
+  },
+  "tags": [
+   "attack.persistence",
+   "attack.t1136.001"
+  ]
+ },
+ {
+  "id": "antodon-r0-admin-group",
+  "name": "admin_group_member",
+  "title": "User added to an administrative group",
+  "level": "high",
+  "status": "stable",
+  "description": "A user was added to a group that grants administrative rights or reads system logs.",
+  "logsource": {
+   "product": "linux",
+   "service": "accounts"
+  },
+  "detection": {
+   "selection": {
+    "class_uid": 3006,
+    "activity_id": 3,
+    "group.name": [
+     "sudo",
+     "admin",
+     "wheel",
+     "root",
+     "adm"
+    ]
+   },
+   "condition": "selection"
+  },
+  "tags": [
+   "attack.persistence",
+   "attack.privilege_escalation",
+   "attack.t1098"
+  ]
+ },
+ {
+  "id": "antodon-r0-listen-all-interfaces",
+  "name": "listen_all_interfaces",
+  "title": "New port listening on all interfaces",
+  "level": "medium",
+  "status": "stable",
+  "description": "A service started listening on every interface: reachable from the network unless a firewall blocks it.",
+  "logsource": {
+   "product": "linux",
+   "category": "network_connection"
+  },
+  "detection": {
+   "selection": {
+    "class_uid": 4001,
+    "activity_id": 7,
+    "src_endpoint.ip": [
+     "0.0.0.0",
+     "::"
+    ]
+   },
+   "condition": "selection"
+  },
+  "tags": [
+   "attack.command_and_control"
+  ]
+ },
+ {
+  "id": "antodon-r0-firewall-disabled",
+  "name": "firewall_disabled",
+  "title": "Firewall switched off by command",
+  "level": "high",
+  "status": "stable",
+  "description": "A command that turns the host firewall off or flushes its rules.",
+  "logsource": {
+   "product": "linux",
+   "category": "process_creation"
+  },
+  "detection": {
+   "selection": {
+    "CommandLine|contains": [
+     "ufw disable",
+     "systemctl stop ufw",
+     "systemctl disable ufw",
+     "systemctl mask ufw",
+     "iptables -F",
+     "iptables --flush",
+     "iptables -P INPUT ACCEPT",
+     "nft flush ruleset"
+    ]
+   },
+   "condition": "selection"
+  },
+  "tags": [
+   "attack.defense_evasion",
+   "attack.t1562.004"
+  ]
+ },
+ {
+  "id": "antodon-r0-exec-from-tmp",
+  "name": "exec_from_tmp",
+  "title": "Program run from a temporary directory",
+  "level": "high",
+  "status": "stable",
+  "description": "A program started from /tmp, /var/tmp or /dev/shm, where downloaded payloads usually land.",
+  "logsource": {
+   "product": "linux",
+   "category": "process_creation"
+  },
+  "detection": {
+   "sel_image": {
+    "Image|startswith": [
+     "/tmp/",
+     "/var/tmp/",
+     "/dev/shm/"
+    ]
+   },
+   "sel_cmd": {
+    "CommandLine|startswith": [
+     "/tmp/",
+     "/var/tmp/",
+     "/dev/shm/"
+    ]
+   },
+   "condition": "1 of sel_*"
+  },
+  "tags": [
+   "attack.execution",
+   "attack.defense_evasion",
+   "attack.t1059"
+  ]
+ },
+ {
+  "id": "antodon-r0-pipe-to-shell",
+  "name": "pipe_to_shell",
+  "title": "Downloaded script piped into a shell",
+  "level": "high",
+  "status": "stable",
+  "description": "curl or wget output run directly by a shell: code from the network runs without being looked at.",
+  "logsource": {
+   "product": "linux",
+   "category": "process_creation"
+  },
+  "detection": {
+   "selection": {
+    "CommandLine|re": "(curl|wget)\\s[^|]*\\|\\s*(sudo\\s+)?(ba|da|z)?sh(\\s|$)"
+   },
+   "condition": "selection"
+  },
+  "tags": [
+   "attack.execution",
+   "attack.t1059.004",
+   "attack.t1105"
+  ]
+ },
+ {
+  "id": "antodon-r0-ssh-brute-force",
+  "name": "ssh_brute_force",
+  "title": "SSH brute force",
+  "level": "high",
+  "description": "At least 20 failed SSH logons from one address within 5 minutes.",
+  "tags": [
+   "attack.credential_access",
+   "attack.t1110.001"
+  ],
+  "correlation": {
+   "type": "event_count",
+   "rules": [
+    "ssh_failed_logon"
+   ],
+   "group-by": [
+    "SourceIp"
+   ],
+   "timespan": "5m",
+   "condition": {
+    "gte": 20
+   }
+  },
+  "x-antodon-response": {
+   "action": "block_ip",
+   "hours": 24
+  }
+ },
+ {
+  "id": "antodon-r0-ssh-password-spray",
+  "name": "ssh_password_spray",
+  "title": "SSH password spray",
+  "level": "high",
+  "description": "Logons for at least 10 different users failed from one address within 10 minutes.",
+  "tags": [
+   "attack.credential_access",
+   "attack.t1110.003"
+  ],
+  "correlation": {
+   "type": "value_count",
+   "rules": [
+    "ssh_failed_logon"
+   ],
+   "group-by": [
+    "SourceIp"
+   ],
+   "timespan": "10m",
+   "condition": {
+    "field": "User",
+    "gte": 10
+   }
+  },
+  "x-antodon-response": {
+   "action": "block_ip",
+   "hours": 24
+  }
+ },
+ {
+  "id": "antodon-r0-ssh-success-after-brute-force",
+  "name": "ssh_success_after_brute_force",
+  "title": "Successful SSH logon after a brute force",
+  "level": "critical",
+  "description": "An address that was brute-forcing SSH then logged on successfully within 10 minutes: the password was probably guessed.",
+  "tags": [
+   "attack.credential_access",
+   "attack.initial_access",
+   "attack.t1110",
+   "attack.t1078"
+  ],
+  "correlation": {
+   "type": "temporal_ordered",
+   "rules": [
+    "ssh_brute_force",
+    "ssh_logon"
+   ],
+   "group-by": [
+    "SourceIp"
+   ],
+   "timespan": "10m"
+  },
+  "x-antodon-response": {
+   "action": "block_ip",
+   "hours": 168
+  }
+ },
+ {
+  "id": "antodon-r0-privilege-failed-burst",
+  "name": "privilege_failed_burst",
+  "title": "Repeated failed privilege escalation",
+  "level": "medium",
+  "description": "At least 5 failed sudo or su attempts within 10 minutes.",
+  "tags": [
+   "attack.privilege_escalation",
+   "attack.t1548.003"
+  ],
+  "correlation": {
+   "type": "event_count",
+   "rules": [
+    "privilege_escalation_failed"
+   ],
+   "timespan": "10m",
+   "condition": {
+    "gte": 5
+   }
+  }
+ }
+]

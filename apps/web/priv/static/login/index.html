@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · eagent</title>
+<link rel="stylesheet" href="/login/login.css">
+</head>
+<body>
+<main class="box">
+  <h1>eagent</h1>
+  <p class="sub">The admin dashboard: instances, monitoring, learning, documents.</p>
+  <p class="note" id="note" hidden></p>
+  <a class="gitea" id="gitea" href="/auth/login" hidden>Sign in with Gitea</a>
+  <div class="or" id="or" hidden><span>or</span></div>
+  <form id="form">
+    <label for="token">Token</label>
+    <input type="password" id="token" autocomplete="current-password" placeholder="the operator's, yours or your team's" autofocus>
+    <button type="submit" id="go">Sign in</button>
+    <p class="error" id="error" hidden></p>
+  </form>
+  <p class="hint">With the one-command setup the operator's token is in the data volume:<br>
+    <code>docker compose exec eagent cat /data/admin_token</code></p>
+</main>
+<script src="/login/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eagent instance</title>
+<link rel="stylesheet" href="/eagents/fvllmp-dashboard.css">
+<link rel="stylesheet" href="/eagents/eagents.css">
+</head>
+<body class="fvd">
+<div class="container">
+  <nav class="topnav"><a href="/eagents">Dashboard</a><a href="/eagents/instances.html">Instances</a><a href="/eagents/edit.html" class="operator-only">New instance</a></nav>
+  <header>
+    <h1 id="title">Instance</h1>
+    <p class="subtitle" id="subtitle"></p>
+    <p class="actions" id="head-actions"></p>
+  </header>
+  <p class="error" id="error" hidden></p>
+
+  <section class="card" id="chat-card">
+    <div class="chart-head"><h2>Ask <span class="dim">a question to this instance, as its owner would; each answer says how it was found</span></h2>
+      <button id="chat-new" title="Start a new conversation">New conversation</button></div>
+    <div id="chat-log" class="chat-log"></div>
+    <form id="chat-form" class="chat-form">
+      <textarea id="chat-input" rows="2" placeholder="e.g. How is it running? Is the pressure normal?"></textarea>
+      <button type="submit" id="chat-send">Ask</button>
+    </form>
+  </section>
+
+  <section class="card" id="metrics-card">
+    <div class="chart-head"><h2>Metrics <span class="dim">its device's readings; the band is the normal range</span></h2>
+      <div class="presets" id="metric-window">
+        <button data-min="60" class="active">1 h</button><button data-min="360">6 h</button><button data-min="1440">24 h</button></div></div>
+    <div id="metrics" class="metric-grid"></div>
+  </section>
+
+  <section class="card" id="docs-card">
+    <div class="chart-head"><h2>Documents <span class="dim">what it reads before answering (knowledge_base_retrieval); search finds words and meaning</span></h2></div>
+    <div id="docs"></div>
+    <form id="doc-search" class="inline-form"><input type="search" id="doc-q" placeholder="Search its documents, e.g. PT-101 or how to restart"><button type="submit">Search</button></form>
+    <div id="doc-hits"></div>
+    <form id="doc-upload" class="inline-form"><input type="file" id="doc-file" accept=".md,.txt,.markdown,text/plain,text/markdown"><button type="submit">Add document</button><span class="muted" id="doc-msg"></span></form>
+  </section>
+
+  <section class="card" id="followups-card">
+    <div class="chart-head"><h2>Follow-ups, notes and messages <span class="dim">what it planned to check again, noted for later, or told its owner</span></h2></div>
+    <div id="followups"></div>
+  </section>
+
+  <section class="card" id="averato-card" hidden>
+    <div class="chart-head"><h2>Connect to Averato Messenger <span class="dim">chat with this instance from your phone; its alerts and approvals come there too</span></h2></div>
+    <div id="averato-keys"></div>
+    <form id="averato-new" class="inline-form">
+      <input type="text" id="averato-person" maxlength="64" placeholder="Whose phone, e.g. Ivan">
+      <label><input type="checkbox" id="averato-notify" checked> alerts and approvals as messages</label>
+      <button type="submit">New key</button>
+    </form>
+    <form id="averato-pair" class="inline-form">
+      <input type="text" id="averato-code" placeholder="Or, on your own computer: the pairing code from On my computer (AV2-…)">
+      <button type="submit">Pair</button>
+    </form>
+    <div id="averato-shown"></div>
+  </section>
+
+  <div class="grid two">
+    <section class="card" id="procedures-card">
+      <div class="chart-head"><h2>Procedures <span class="dim">answers it learned to give without the model</span></h2></div>
+      <div id="procedures" class="table-wrap"></div>
+    </section>
+    <section class="card" id="golden-card">
+      <div class="chart-head"><h2>Golden cases <span class="dim">questions with known answers, run to catch regressions</span></h2>
+        <button id="golden-run">Run now</button></div>
+      <div id="golden"></div>
+    </section>
+  </div>
+
+  <section class="card" id="history-card">
+    <div class="chart-head"><h2>History <span class="dim">alerts, decisions, learning, profile changes (last 90 days)</span></h2></div>
+    <div id="history"></div>
+  </section>
+</div>
+<script src="/eagents/common.js"></script>
+<script src="/eagents/instance.js"></script>
+</body>
+</html>

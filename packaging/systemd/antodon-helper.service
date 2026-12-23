@@ -1,0 +1,65 @@
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Antodon's privileged helper: the only part of Antodon that changes the
+# system (spec §13). Root, but with CAP_NET_ADMIN only, a read-only
+# filesystem except its own state and socket, and a system call filter.
+[Unit]
+Description=Antodon privileged helper (firewall actions)
+Documentation=file:///usr/share/doc/antodon/functional-spec.md
+After=antodon-helper-restore.service
+Wants=antodon-helper-restore.service
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/antodon/bin/antodon-helper serve
+Restart=on-failure
+RestartSec=2
+SyslogIdentifier=antodon-helper
+
+User=root
+# the socket's directory belongs to the _antodon group, so the node can reach it
+Group=_antodon
+RuntimeDirectory=antodon
+RuntimeDirectoryMode=0750
+StateDirectory=antodon-helper
+StateDirectoryMode=0700
+UMask=0077
+
+# CAP_NET_ADMIN only. The socket goes to group antodon, the service's own
+# group: no CAP_CHOWN needed. (No SecureBits=noroot: nft, run by the helper,
+# must keep CAP_NET_ADMIN across exec.)
+# CAP_DAC_READ_SEARCH: the integrity checks read users' authorized_keys and
+# crontabs (read and search only, never write: files.rs)
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_DAC_READ_SEARCH
+AmbientCapabilities=
+NoNewPrivileges=yes
+
+ProtectSystem=strict
+ReadWritePaths=/var/lib/antodon-helper /run/antodon
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectKernelTunables=yes
+# to check in the lab (R0 W10.4): nf_tables still autoloads with this on
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=default
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @swap @reboot @debug @obsolete @raw-io @clock @cpu-emulation @module
+SystemCallErrorNumber=EPERM
+AppArmorProfile=antodon-helper
+
+[Install]
+WantedBy=multi-user.target

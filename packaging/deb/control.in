@@ -1,0 +1,18 @@
+Package: antodon
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Antodon <anto@antodon.com>
+Section: admin
+Priority: optional
+Depends: @SHLIBS@, adduser, nftables, systemd (>= 249)
+Recommends: apparmor, ufw
+Homepage: https://antodon.com
+Description: self-hosted security service for Ubuntu servers
+ Antodon watches an Ubuntu server's logins, accounts, processes, network
+ and packages with one agent per component, detects attacks (SSH brute
+ force and password spraying, backdoor accounts, programs run from /tmp,
+ threat-list addresses) and blocks attackers in its own firewall table,
+ automatically or after the owner's approval. Hash-chained audit log, web
+ console on 127.0.0.1:9440 and the antodon command.
+ .
+ Free software under the Apache-2.0 licence; source: https://antodon.com/source

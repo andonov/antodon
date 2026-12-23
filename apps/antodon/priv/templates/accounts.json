@@ -1,0 +1,115 @@
+{
+ "id": "accounts",
+ "version": 1,
+ "profile": {
+  "id": "accounts",
+  "name": "Local accounts",
+  "kind": "software",
+  "description": "Users, groups, sudo and su: new accounts, administrative rights, failed privilege escalation.",
+  "instructions": "You watch one component of this Ubuntu server for Antodon. Answer from the data your tools return, never from guesses; give numbers with their time span. You never change the system yourself: an action is a request (request_action) that waits for the owner unless the owner made it automatic. For accounts: a new user or a user added to sudo, admin, wheel, root or adm is expected only when an administrator did it. Say who did it if the events tell (actor), and when.",
+  "metrics": [
+   {
+    "name": "sudo_failed_per_min",
+    "unit": "failures/min",
+    "min": 0,
+    "max": 2,
+    "description": "Failed sudo or su attempts in the last minute"
+   },
+   {
+    "name": "account_changes_per_h",
+    "unit": "changes/h",
+    "min": 0,
+    "max": 3,
+    "description": "Users and groups created, changed or deleted in the last hour"
+   }
+  ],
+  "tools": [
+   "device_metrics",
+   "events_query",
+   "ioc_lookup",
+   "firewall_state"
+  ],
+  "criticality": 1,
+  "exposure": "local",
+  "response_policy": {
+   "automatic": []
+  },
+  "depends_on": [
+   "os-linux"
+  ],
+  "monitor": {
+   "enabled": true,
+   "every_minutes": 5,
+   "window_minutes": 15,
+   "checks": [
+    "routine security check of accounts"
+   ],
+   "cooldown_minutes": 60,
+   "judge": "window"
+  },
+  "explanations": {
+   "abnormal:sudo_failed_per_min": "{name}: {value} failed sudo or su attempts in a minute; normal is {range}.{readings}\n\nSomeone is trying passwords to become root, or a script runs sudo without the rights it needs. Events, kind Logins, outcome Failed, shows which user.",
+   "abnormal:account_changes_per_h": "{name}: {value} account changes in the last hour; normal is {range}.{readings}\n\nExpected while an administrator sets the server up. Otherwise check each change: an unknown user, or one added to sudo, is a common way to keep access after a break-in (Findings lists them)."
+  }
+ },
+ "seeds": [
+  {
+   "seed_id": "accounts.routine_check",
+   "version": 1,
+   "example": "routine security check of accounts",
+   "steps": [
+    {
+     "tool": "device_metrics",
+     "args": {
+      "operation": "summary",
+      "device": "accounts",
+      "metric": "sudo_failed_per_min"
+     }
+    },
+    {
+     "tool": "device_metrics",
+     "args": {
+      "operation": "summary",
+      "device": "accounts",
+      "metric": "account_changes_per_h"
+     }
+    }
+   ]
+  },
+  {
+   "seed_id": "accounts.changes",
+   "version": 1,
+   "example": "account and group changes in the last 7 days",
+   "steps": [
+    {
+     "tool": "events_query",
+     "args": {
+      "minutes": 10080,
+      "limit": 50,
+      "class": "account_change"
+     }
+    },
+    {
+     "tool": "events_query",
+     "args": {
+      "minutes": 10080,
+      "limit": 50,
+      "class": "group_management"
+     }
+    }
+   ]
+  }
+ ],
+ "golden": [
+  {
+   "id": "accounts-routine",
+   "question": "routine security check of accounts",
+   "checks": [
+    {
+     "type": "contains",
+     "text": "sudo_failed_per_min"
+    }
+   ]
+  }
+ ]
+}

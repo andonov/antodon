@@ -1,0 +1,12 @@
+%% SPDX-FileCopyrightText: 2026 The Antodon authors
+%% SPDX-License-Identifier: Apache-2.0
+{application, psim,
+ [{description, "Antodon's protection simulation on eSE: a heterogeneous system under attack, "
+                "each component owned by an agent running Antodon's detection and response"},
+  {vsn, "0.1.0"},
+  {registered, []},
+  %% a library: psim_run starts eSE (a library too) for each run
+  {applications, [kernel, stdlib, crypto, ese]},
+  {env, []},
+  {licenses, ["Apache-2.0"]}
+ ]}.

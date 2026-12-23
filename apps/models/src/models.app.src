@@ -1,0 +1,33 @@
+{application, models, [
+    {description,  "Model clients: local OpenAI-compatible endpoints and the local-only outbound policy"},
+    {vsn,          "0.1.0"},
+    {registered,   [
+        openai_sup,
+        openai_clients_sup,
+        openai_config,
+        openai_rate_limiter,
+        openai_chat
+    ]},
+    {mod,          {openai_app, []}},
+    {applications, [
+        kernel,
+        stdlib,
+        inets,
+        ssl,
+        crypto,
+        jsx
+    ]},
+    {env, [
+        %% Set via environment variable OPENAI_API_KEY
+        {api_key,       undefined},
+        %% Set via environment variable ANTHROPIC_API_KEY
+        {anthropic_key, undefined},
+        {base_url,      "https://api.openai.com/v1"},
+        {timeout,       30000},
+        {retry_count,   3},
+        {retry_delay,   1000}
+    ]},
+    {modules, []},
+    {licenses, ["Apache-2.0"]},
+    {links, [{"GitHub", "https://github.com/arthurcolle/agents.erl"}]}
+]}.

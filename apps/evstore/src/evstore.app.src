@@ -1,0 +1,23 @@
+{application, evstore, [
+    {description,  "Antodon's event store: append-only segments with a block index (pure OTP)"},
+    {vsn,          "0.1.0"},
+    {registered,   [evstore_sup, evstore_index, evstore_writer, evstore_retention]},
+    {mod,          {evstore_app, []}},
+    {applications, [kernel, stdlib]},
+    {env, [
+        %% dir: where events are stored (ANTODON_EVENTS_DIR wins); unset: not stored
+        {seal_events,       4096},
+        {seal_ms,           60000},
+        {batch_events,      1000},
+        {segment_bytes,     268435456},
+        {max_event_bytes,   65536},
+        {max_queue,         5000},
+        {index_cache_bytes, 67108864},
+        {retention_days,    30},
+        {max_bytes,         5368709120},
+        {min_days,          7},
+        {check_ms,          3600000}
+    ]},
+    {modules, []},
+    {licenses, ["Apache-2.0"]}
+]}.

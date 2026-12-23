@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eagent sandbox</title>
+<link rel="stylesheet" href="/eagents/fvllmp-dashboard.css">
+<link rel="stylesheet" href="/sandbox/sandbox.css">
+</head>
+<body class="fvd">
+<div class="container">
+  <nav class="topnav"><a href="/eagents">Dashboard</a><a href="/sandbox" aria-current="page">Sandbox</a></nav>
+  <header>
+    <h1>Sandbox</h1>
+    <p class="subtitle">Run code in isolation: its own user, process and network namespaces, a read-only runtime root, resource limits, no network and nothing of eagent's environment.</p>
+  </header>
+
+  <div class="status-bar" id="status-bar">
+    <span class="pill" id="sb-status">connecting…</span>
+    <span class="dim" id="sb-detail"></span>
+    <span class="dim mono right" id="sb-running"></span>
+  </div>
+
+  <div class="layout">
+    <section class="card editor">
+      <div class="toolbar">
+        <label>Language <select id="lang"></select></label>
+        <label>Example <select id="template"></select></label>
+        <label class="check"><input type="checkbox" id="keep"> keep files between runs</label>
+        <button id="run" disabled>Run</button>
+      </div>
+      <textarea id="code" spellcheck="false" aria-label="Code"></textarea>
+      <details class="limits">
+        <summary>Limits</summary>
+        <div class="limits-grid">
+          <label>Memory (MB) <input type="number" id="lim-memory_mb" min="16"></label>
+          <label>CPU time (s) <input type="number" id="lim-cpu_time_sec" min="1"></label>
+          <label>Wall time (s) <input type="number" id="lim-wall_time_s" min="1"></label>
+          <label>Processes <input type="number" id="lim-max_procs" min="1"></label>
+          <label>Open files <input type="number" id="lim-max_files" min="8"></label>
+          <label>File size (KB) <input type="number" id="lim-max_filesize_kb" min="1"></label>
+        </div>
+        <p class="dim small" id="lim-max"></p>
+      </details>
+    </section>
+
+    <section class="card output">
+      <div class="out-head">
+        <h2>Output</h2>
+        <span class="pill" id="out-status">idle</span>
+        <span class="dim mono right" id="out-meta"></span>
+      </div>
+      <pre id="out" class="out" aria-live="polite"></pre>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Examples <span class="dim">ready-made runs on the server; the security probe shows what a run can and cannot reach</span></h2>
+    <div id="examples" class="examples"></div>
+    <pre id="example-out" class="out" hidden></pre>
+  </section>
+
+  <section class="card">
+    <h2>Recent runs <span class="dim">this node, last few minutes; persistent sandboxes until destroyed or idle 30 min</span></h2>
+    <table class="runs">
+      <thead><tr><th>Sandbox</th><th>Language</th><th>Who</th><th>State</th><th>Result</th><th>Time</th><th></th></tr></thead>
+      <tbody id="runs"><tr><td colspan="7" class="dim">No runs yet.</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="card isolation">
+    <h2>What a run gets</h2>
+    <ul>
+      <li>uid 1000 in its own user namespace (eagent's user outside), no capabilities after it starts; no new namespaces, mount, chroot, ptrace, bpf, io_uring.</li>
+      <li>Its own process namespace (it sees only its processes) and network namespace (no network at all).</li>
+      <li>A read-only root with the language runtimes; it writes only its work directory, which is deleted after the run unless files are kept.</li>
+      <li>An empty environment: no tokens or settings of eagent's.</li>
+      <li>Limits on memory (address space), CPU time, processes, open files, file size, output and wall time; it is killed past them.</li>
+    </ul>
+  </section>
+</div>
+<script src="/sandbox/sandbox.js"></script>
+</body>
+</html>

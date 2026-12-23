@@ -1,0 +1,77 @@
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Antodon's CI on GitHub: on every push and pull request.
+#   check     make ci: REUSE and the dependencies' licences, the helper's
+#             tests and clippy, the companion's vet and tests, the AppArmor
+#             profiles and units, UTF-8, warnings as errors, xref, eunit and
+#             Common Test, the node starts and serves, the antodon command
+#   deb       the .deb for amd64 and arm64 (the Ubuntu 22.04 build image),
+#             installed and checked on Ubuntu 22.04 and 24.04; on a tag, the
+#             release: the packages and their SHA-256 sums
+name: ci
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27"
+          rebar3-version: "3.24"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.13"
+      - name: tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q apparmor-utils
+          pipx install reuse
+      - name: make ci
+        run: make ci
+
+  deb:
+    needs: check
+    if: github.event_name == 'push'
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: build the package
+        run: packaging/build.sh          # the Ubuntu 22.04 baseline image: the package runs on 22.04 and later
+      - name: install and check it on Ubuntu 22.04 and 24.04
+        run: make deb-test
+      - name: checksums
+        run: cd _build/pkg && sha256sum antodon_*.deb > SHA256SUMS-$(dpkg --print-architecture)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: antodon-deb-${{ matrix.runner }}
+          path: _build/pkg/
+          retention-days: 14
+
+  release:
+    needs: deb
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: pkg
+          merge-multiple: true
+      - name: the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Antodon ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md." pkg/*

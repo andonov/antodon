@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "antodon-helper"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Antodon's privileged helper: a fixed, typed set of firewall actions behind a Unix socket"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+libc = "0.2"
+
+[profile.release]
+panic = "abort"
+lto = true

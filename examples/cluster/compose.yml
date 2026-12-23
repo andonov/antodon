@@ -1,0 +1,39 @@
+# Two eagent nodes in one cluster, on top of the quickstart (see README.md):
+#   ./up.sh        (a cookie, then: docker compose -f ../quickstart/compose.yml -f compose.yml up -d --build)
+# Paths are relative to the quickstart's directory (the first compose file). Node a is the quickstart's eagent; node b is a second eagent with its own data. Both use the quickstart's model
+# here; on real machines each node has its own model server, and model calls go to the freer one.
+services:
+  eagent:
+    environment: &node
+      EAGENT_CLUSTER: eagent@a.eagent,eagent@b.eagent
+      EAGENT_NODE_NAME: eagent@a.eagent
+      EAGENT_CLUSTER_URL: http://a.eagent:8080
+      EAGENT_COOKIE_FILE: /run/eagent/cookie
+      EAGENT_MODEL_SLOTS: ${EAGENT_MODEL_SLOTS:-2}
+    volumes: ["data:/data", "../cluster/cookie:/run/eagent/cookie:ro"]
+    networks:
+      default: {aliases: [a.eagent]}
+  eagent-b:
+    build: ../..
+    depends_on:
+      llm: {condition: service_healthy}
+    ports: ["127.0.0.1:${EAGENT_B_PORT:-8081}:8080"]
+    security_opt: ["seccomp=../../docker/seccomp-sandbox.json"]
+    environment:
+      AGENTS_API_TOKEN: ${EAGENT_API_TOKEN:?set EAGENT_API_TOKEN in .env}   # the nodes of a cluster share tokens
+      AGENTS_LOCAL_ONLY: ${EAGENT_LOCAL_ONLY:-true}
+      LLM_TIER: local
+      VLLM_BASE_URL: ${LLM_B_BASE_URL:-${LLM_BASE_URL:-http://llm:8080/v1}}
+      VLLM_API_KEY: ${LLM_API_KEY:-none}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5-3b-instruct}
+      MQTT_ENABLED: "false"
+      EAGENT_CLUSTER: eagent@a.eagent,eagent@b.eagent
+      EAGENT_NODE_NAME: eagent@b.eagent
+      EAGENT_CLUSTER_URL: http://b.eagent:8080
+      EAGENT_COOKIE_FILE: /run/eagent/cookie
+      EAGENT_MODEL_SLOTS: ${EAGENT_MODEL_SLOTS:-2}
+    volumes: ["data-b:/data", "../cluster/cookie:/run/eagent/cookie:ro"]
+    networks:
+      default: {aliases: [b.eagent]}
+volumes:
+  data-b: {}

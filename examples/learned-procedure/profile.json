@@ -1,0 +1,28 @@
+{
+  "name": "Tank 01",
+  "kind": "device",
+  "tools": [
+    "device_metrics",
+    "calculate"
+  ],
+  "metrics": [
+    {
+      "name": "level_pct",
+      "unit": "%",
+      "description": "fill level",
+      "min": 20,
+      "max": 90
+    },
+    {
+      "name": "temp_c",
+      "unit": "°C",
+      "description": "water temperature",
+      "min": 5,
+      "max": 40
+    }
+  ],
+  "monitor": {
+    "enabled": false
+  },
+  "instructions": "You are the assistant of water tank 01; its device id is tank-01. Always read the current values with device_metrics (device \"tank-01\") before answering about them, and quote each value exactly as device_metrics gives it. Answer briefly."
+}

@@ -1,0 +1,36 @@
+{
+  "name": "Pump 02",
+  "kind": "device",
+  "tools": [
+    "device_metrics",
+    "calculate"
+  ],
+  "metrics": [
+    {
+      "name": "pressure_bar",
+      "unit": "bar",
+      "description": "discharge pressure",
+      "min": 3.0,
+      "max": 5.5
+    },
+    {
+      "name": "flow_m3h",
+      "unit": "m3/h",
+      "description": "flow",
+      "min": 25,
+      "max": 45
+    },
+    {
+      "name": "temperature_c",
+      "unit": "°C",
+      "description": "motor temperature",
+      "max": 65
+    }
+  ],
+  "monitor": {
+    "every_minutes": 1,
+    "window_minutes": 2,
+    "cooldown_minutes": 1
+  },
+  "instructions": "You are the assistant of water pump 02; its device id is pump-02. Read its metrics with device_metrics (device \"pump-02\") before answering about its state; compare them with the normal ranges and say plainly when one is outside. Quote each value exactly as device_metrics gives it. Answer briefly."
+}

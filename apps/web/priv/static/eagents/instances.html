@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instances · eagent</title>
+<link rel="stylesheet" href="/eagents/fvllmp-dashboard.css">
+<link rel="stylesheet" href="/eagents/eagents.css">
+</head>
+<body class="fvd">
+<div class="container">
+  <nav class="topnav"><a href="/eagents">Dashboard</a><a href="/eagents/instances.html" aria-current="page">Instances</a><a href="/eagents/edit.html" class="operator-only">New instance</a></nav>
+  <header>
+    <h1>Instances <span class="dim" id="count"></span></h1>
+    <p class="subtitle">Every instance: what it is, its state from its monitoring, its owner. Open one for its chat, metrics, documents and learning.</p>
+  </header>
+  <p class="error" id="error" hidden></p>
+  <div class="filters dir-filters">
+    <input type="search" id="q" placeholder="Search by name, id or owner">
+    <label class="instance-pick">Kind <select id="kind"><option value="">all</option></select></label>
+    <label class="instance-pick">State <select id="state"><option value="">all</option><option value="abnormal">abnormal</option>
+      <option value="ok">ok</option><option value="unknown">not checked</option></select></label>
+    <label class="instance-pick" id="node-pick" hidden>Node <select id="node"><option value="">all</option></select></label>
+  </div>
+  <section class="card"><div class="table-wrap" id="list"></div></section>
+</div>
+<script src="/eagents/common.js"></script>
+<script src="/eagents/instances.js"></script>
+</body>
+</html>

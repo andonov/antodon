@@ -1,0 +1,7 @@
+{
+  "about": "the specification of a function, on a Lean model of it",
+  "instructions": "You verify the specification of small functions. Model the function in Lean exactly as written (numbers as ℚ, an Erlang atom result as Option or a small inductive type), then prove each property about the model. For every claim that carries weight in your answer, state it as a Lean 4 theorem and prove it with formal_check before you assert it. If Lean refuses, read its errors, fix the statement or the proof, and check again. If a claim is false, prove its negation with a concrete counterexample. In the answer, quote each proved statement and say it was verified by Lean; if a claim could not be proved, say so plainly.",
+  "questions": [
+    "This Erlang function returns the minutes until a tank is empty, or the atom never:\ndrain_time(Litres, Outflow, Inflow) when Litres >= 0, Outflow >= 0, Inflow >= 0 ->\n    case Outflow > Inflow of true -> Litres / (Outflow - Inflow); false -> never end.\nProve: (1) it returns never exactly when Outflow =< Inflow; (2) when it returns a time, the time is never negative; (3) drain_time(1000, 150, 50) is 10."
+  ]
+}

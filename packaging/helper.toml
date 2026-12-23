@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# /etc/antodon/helper.toml — antodon-helper's own policy (root's; the node
+# cannot change it). Defaults in comments.
+
+# who may ask: the node's user (root may always)
+allowed_user = "_antodon"
+# socket = "/run/antodon/helper.sock"
+# socket_group = "_antodon"
+
+# addresses and ranges never blocked; antodon setup keeps more of them in
+# never_block_file, one per line
+# never_block = []
+# never_block_file = "/etc/antodon/never-block.list"
+
+# live SSH sessions on these ports (and sshd's own) are never cut
+# ssh_ports = [22]
+
+# connected OpenVPN clients (their real addresses, from these status files:
+# OpenVPN's `status` setting) are never blocked
+# vpn_status_files = ["/etc/openvpn/server/openvpn-status.log", "/run/openvpn-server/status-server.log",
+#                     "/var/log/openvpn/openvpn-status.log", "/var/log/openvpn/status.log"]
+
+# limits
+# max_active_blocks = 10000
+# max_ttl_s = 2592000
+# max_blocks_per_minute = 60
+
+# Port knocking: another Antodon host listed in /etc/antodon/knock-peers may
+# send one signed UDP packet to knock_port; the node checks it and SSH opens
+# for that host's address for a few minutes. The port stays closed (the
+# firewall still drops the packet; the kernel copies it to the helper).
+# Allow the port in no firewall. Off when knock_port is not set.
+# knock_port = 62201
+# knock_nflog_group = 7419
+# knock_max_ttl_s = 300
+# With ssh_gate, new SSH connections come only from never_block and from
+# addresses a knock opened (live sessions are never cut). It needs
+# never_block: the helper refuses to start without it.
+# ssh_gate = false

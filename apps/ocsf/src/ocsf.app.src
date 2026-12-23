@@ -1,0 +1,11 @@
+{application, ocsf, [
+    {description,  "OCSF 1.9.0 events: mapping collector records, schema checks"},
+    {vsn,          "0.1.0"},
+    {registered,   []},
+    {applications, [kernel, stdlib, crypto]},
+    {env, [
+        %% components: #{JournalIdent => ComponentId}, overriding ssh / accounts
+    ]},
+    {modules, []},
+    {licenses, ["Apache-2.0"]}
+]}.

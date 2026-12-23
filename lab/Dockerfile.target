@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# The lab's target server: an Ubuntu release with the .deb installed, sshd
+# with password logins (the attacker's way in), a user to attack, an owner.
+ARG RELEASE=24.04
+FROM ubuntu:${RELEASE}
+ENV DEBIAN_FRONTEND=noninteractive
+COPY antodon.deb /tmp/antodon.deb
+RUN apt-get update -qq && apt-get install -y -qq systemd openssh-server curl nftables iproute2 python3 \
+        /tmp/antodon.deb >/dev/null && rm -rf /var/lib/apt/lists/* \
+    && sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config \
+    && mkdir -p /etc/ssh/sshd_config.d && echo 'LoginGraceTime 30' > /etc/ssh/sshd_config.d/50-lab.conf \
+    && useradd -m -s /bin/bash victim && echo 'victim:Correct-Horse-1' | chpasswd \
+    && useradd -m -s /bin/bash owner && echo 'owner:Owner-Pass-1' | chpasswd
+COPY target-start.sh /usr/local/bin/target-start
+CMD ["bash", "-c", "target-start && exec sleep infinity"]

@@ -1,0 +1,21 @@
+{application, stem, [
+    {description,  "The STEM pieces eagent uses: the pipeline's phase-status tracker and the tools' circuit breaker"},
+    {vsn,          "0.1.0"},
+    {registered,   [stem_status_tracker, stem_cb_sup]},
+    {mod,          {stem_agent_app, []}},
+    {applications, [
+        kernel,
+        stdlib,
+        crypto,
+        ssl,
+        inets,
+        gun,
+        thoas,
+        jsx,
+        agents
+    ]},
+    {env, []},
+    {modules, []},
+    {licenses, ["Apache-2.0"]},
+    {links,    []}
+]}.

@@ -1,0 +1,17 @@
+{application, collect, [
+    {description,  "Antodon's collectors: the journal (auth, sudo, su, logind, accounts, openvpn, the firewall's drops), processes, sockets, packages, nginx's access log"},
+    {vsn,          "0.1.0"},
+    {registered,   [collect_sup, collect_sink, collect_journald, collect_proc, collect_sockets, collect_packages, collect_nginx]},
+    {mod,          {collect_app, []}},
+    {applications, [kernel, stdlib, ocsf, evstore]},
+    {env, [
+        {sources,     [journald, proc, sockets, packages, nginx]},
+        {batch_ms,    200},
+        {batch_max,   500},
+        {max_pending, 50000}
+        %% journalctl: path (default: found on PATH); backfill: e.g. "-1h";
+        %% state_dir: where the cursor is kept (ANTODON_COLLECT_DIR wins)
+    ]},
+    {modules, []},
+    {licenses, ["Apache-2.0"]}
+]}.

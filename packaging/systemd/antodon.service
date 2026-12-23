@@ -1,0 +1,65 @@
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Antodon's node: collectors, detection, agents, the console. It changes
+# nothing on the system itself (actions go through antodon-helper), so it
+# runs as its own user with no privileges, reading the logs as a member of
+# systemd-journal and adm.
+[Unit]
+Description=Antodon security service
+Documentation=file:///usr/share/doc/antodon/functional-spec.md
+After=network-online.target antodon-helper.service
+Wants=network-online.target antodon-helper.service
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/antodon/bin/antodon-start
+Restart=on-failure
+RestartSec=5
+SyslogIdentifier=antodon
+User=_antodon
+Group=_antodon
+SupplementaryGroups=systemd-journal adm
+StateDirectory=antodon
+StateDirectoryMode=0750
+UMask=0027
+RemoveIPC=yes
+# the node must never starve the server it protects (spec NFR-02: idle
+# under 400 MB with the helper; these are ceilings, not targets)
+MemoryHigh=600M
+MemoryMax=1G
+CPUQuota=100%
+TasksMax=512
+LimitNOFILE=65536
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/antodon
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+# processes of every user are what it watches: no hidepid
+ProtectProc=default
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=no
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+# no @resources here: the VM sets affinity and memory policy (check in the lab, W10.4)
+SystemCallFilter=~@privileged @mount @swap @reboot @raw-io @module @debug @cpu-emulation @obsolete
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

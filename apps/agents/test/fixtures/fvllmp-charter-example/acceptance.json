@@ -1,0 +1,10 @@
+{
+  "charter_hash": "9ec14806151afae3aa51a8861ca4788cfe39727d32c22fab8d1f92f30daae3eb",
+  "charter_version": 1,
+  "node": "test-node",
+  "cert_sha256": "0fe7cd89ab442d0b7643c33f16c299c523c57e2d37abf9dc1c004359a6a23518",
+  "accepted_at": "2026-11-30T12:00:00Z",
+  "accepted_by": "Test Owner",
+  "signature": "MEYCIQDYN3gPqphP/tnfmonFVjbyaZrmW0V2JZZe5JTnKfFgbAIhAK6CbTA/1Q4zc0xrE2JFP0xyEATpbHl8M05vqa6ss+oV",
+  "owner_signature": "MEUCID68wb8yZoqmSn0wIXnv+5KeuApvB5RSNsBHpgJNdY9DAiEA1wet19f5hEGf4vfFTr9VzPKKTiWgB4ZwY11Cum1ZtaQ="
+}

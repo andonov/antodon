@@ -1,0 +1,500 @@
+[
+ {
+  "id": "antodon-perimeter-web-probe",
+  "name": "web_probe",
+  "title": "Web request for a known attack path",
+  "level": "low",
+  "status": "stable",
+  "description": "A request nginx refused (4xx/5xx) for a path scanners try on every server: secrets (/.env, /.git/), admin panels, known exploits. Feeds the web scan correlation; no finding alone.",
+  "logsource": {
+   "product": "linux",
+   "category": "webserver"
+  },
+  "detection": {
+   "probe": {
+    "cs-uri-stem|contains": [
+     "/.env",
+     "/.git/",
+     "/.svn/",
+     "/.hg/",
+     "/.aws/",
+     "/.ssh/",
+     "/.ds_store",
+     "/.vscode/",
+     "/.idea/",
+     "wp-login.php",
+     "xmlrpc.php",
+     "/wp-admin",
+     "/wp-content/plugins",
+     "/wp-includes",
+     "/phpmyadmin",
+     "/pma/",
+     "/myadmin",
+     "/cgi-bin/",
+     "/vendor/phpunit",
+     "eval-stdin.php",
+     "/actuator",
+     "/boaform",
+     "/hnap1",
+     "/setup.cgi",
+     "/goform/",
+     "/shell",
+     "/cmd.php",
+     "/etc/passwd",
+     "../",
+     "%2e%2e",
+     "/server-status",
+     "/owa/",
+     "/remote/login",
+     "/geoserver",
+     "/solr/",
+     "/druid/",
+     "/manager/html",
+     "/jmx-console",
+     "/telescope/",
+     "/_ignition/",
+     "/config.json",
+     "/.well-known/security.txt.php",
+     "/sftp-config.json",
+     "/docker-compose"
+    ]
+   },
+   "refused": {
+    "sc-status|gte": 400
+   },
+   "condition": "probe and refused"
+  },
+  "tags": [
+   "attack.reconnaissance",
+   "attack.t1595.003"
+  ]
+ },
+ {
+  "id": "antodon-perimeter-web-scan",
+  "name": "web_scan",
+  "title": "Web vulnerability scan",
+  "level": "high",
+  "description": "At least 3 requests for known attack paths from one address within 10 minutes: a scanner looking for secrets and exploits.",
+  "tags": [
+   "attack.reconnaissance",
+   "attack.t1595.003"
+  ],
+  "correlation": {
+   "type": "event_count",
+   "rules": [
+    "web_probe"
+   ],
+   "group-by": [
+    "SourceIp"
+   ],
+   "timespan": "10m",
+   "condition": {
+    "gte": 3
+   }
+  },
+  "x-antodon-response": {
+   "action": "block_ip",
+   "hours": 24
+  }
+ },
+ {
+  "id": "antodon-perimeter-web-not-found",
+  "name": "web_not_found",
+  "title": "Web request for a missing page",
+  "level": "informational",
+  "status": "stable",
+  "description": "nginx answered 404. Feeds the 404 burst correlation; no finding alone.",
+  "logsource": {
+   "product": "linux",
+   "category": "webserver"
+  },
+  "detection": {
+   "selection": {
+    "sc-status": 404
+   },
+   "condition": "selection"
+  },
+  "tags": [
+   "attack.reconnaissance",
+   "attack.t1595"
+  ]
+ },
+ {
+  "id": "antodon-perimeter-web-404-burst",
+  "name": "web_404_burst",
+  "title": "Burst of missing pages (web scan)",
+  "level": "medium",
+  "description": "At least 40 requests answered 404 from one address within 5 minutes: guessing paths.",
+  "tags": [
+   "attack.reconnaissance",
+   "attack.t1595.003"
+  ],
+  "correlation": {
+   "type": "event_count",
+   "rules": [
+    "web_not_found"
+   ],
+   "group-by": [
+    "SourceIp"
+   ],
+   "timespan": "5m",
+   "condition": {
+    "gte": 40
+   }
+  },
+  "x-antodon-response": {
+   "action": "block_ip",
+   "hours": 6
+  }
+ },
+ {
+  "id": "antodon-perimeter-vpn-bad-handshake",
+  "name": "vpn_bad_handshake",
+  "title": "OpenVPN packet without the server's key",
+  "level": "low",
+  "status": "stable",
+  "description": "OpenVPN dropped a packet without the server's tls-auth/tls-crypt key, or a handshake failed: what a scanner sends. Feeds the VPN scan correlation; no finding alone.",
+  "logsource": {
+   "product": "linux",
+   "service": "openvpn"
+  },
+  "detection": {
+   "selection": {
+    "class_uid": 3002,
+    "status_id": 2,
+    "service.name": "openvpn"
+   },
+   "condition": "selection"
+  },
+  "tags": [
+   "attack.reconnaissance",
+   "attack.t1595"
+  ]
+ },
+ {
+  "id": "antodon-perimeter-vpn-scan",
+  "name": "vpn_scan",
+  "title": "OpenVPN probed by a scanner",
+  "level": "high",
+  "description": "At least 3 OpenVPN packets without the server's key, or failed handshakes, from one address within 10 minutes. A real client has the key.",
+  "tags": [
+   "attack.reconnaissance",
+   "attack.t1595"
+  ],
+  "correlation": {
+   "type": "event_count",
+   "rules": [
+    "vpn_bad_handshake"
+   ],
+   "group-by": [
+    "SourceIp"
+   ],
+   "timespan": "10m",
+   "condition": {
+    "gte": 3
+   }
+  },
+  "x-antodon-response": {
+   "action": "block_ip",
+   "hours": 24
+  }
+ },
+ {
+  "id": "antodon-perimeter-firewall-drop",
+  "name": "firewall_drop",
+  "title": "Connection dropped by the firewall",
+  "level": "informational",
+  "status": "stable",
+  "description": "The firewall's input policy dropped a new connection (its LOG rule, prefix antodon-drop:). Feeds the port scan correlation; no finding alone.",
+  "logsource": {
+   "product": "linux",
+   "category": "firewall"
+  },
+  "detection": {
+   "selection": {
+    "class_uid": 4001,
+    "activity_id": 5
+   },
+   "condition": "selection"
+  },
+  "tags": [
+   "attack.discovery",
+   "attack.t1046"
+  ]
+ },
+ {
+  "id": "antodon-perimeter-port-scan",
+  "name": "port_scan",
+  "title": "Port scan",
+  "level": "high",
+  "description": "Connections to at least 8 different closed ports from one address within 5 minutes, dropped by the firewall.",
+  "tags": [
+   "attack.discovery",
+   "attack.t1046"
+  ],
+  "correlation": {
+   "type": "value_count",
+   "rules": [
+    "firewall_drop"
+   ],
+   "group-by": [
+    "SourceIp"
+   ],
+   "timespan": "5m",
+   "condition": {
+    "field": "DestinationPort",
+    "gte": 8
+   }
+  },
+  "x-antodon-response": {
+   "action": "block_ip",
+   "hours": 24
+  }
+ },
+ {
+  "id": "antodon-perimeter-ssh-slow-brute-force",
+  "name": "ssh_slow_brute_force",
+  "title": "Slow SSH brute force",
+  "level": "high",
+  "description": "At least 10 failed SSH logons from one address within an hour: a brute force kept slow to stay under the 5-minute threshold (most of the SSH attacks on a production server in December 2026).",
+  "tags": [
+   "attack.credential_access",
+   "attack.t1110.001"
+  ],
+  "correlation": {
+   "type": "event_count",
+   "rules": [
+    "ssh_failed_logon"
+   ],
+   "group-by": [
+    "SourceIp"
+   ],
+   "timespan": "1h",
+   "condition": {
+    "gte": 10
+   }
+  },
+  "x-antodon-response": {
+   "action": "block_ip",
+   "hours": 24
+  }
+ },
+ {
+  "id": "antodon-perimeter-mail-auth-failure",
+  "name": "mail_auth_failure",
+  "title": "Failed mail login",
+  "level": "low",
+  "status": "stable",
+  "description": "A failed SMTP (Postfix SASL) or IMAP/POP3 (Dovecot) login. Feeds the mail brute force and spray correlations; no finding alone.",
+  "logsource": {
+   "product": "linux",
+   "service": "mail"
+  },
+  "detection": {
+   "selection": {
+    "class_uid": 3002,
+    "status_id": 2,
+    "service.name": [
+     "postfix",
+     "dovecot"
+    ]
+   },
+   "condition": "selection"
+  },
+  "tags": [
+   "attack.credential_access",
+   "attack.t1110"
+  ]
+ },
+ {
+  "id": "antodon-perimeter-mail-brute-force",
+  "name": "mail_brute_force",
+  "title": "Mail login brute force",
+  "level": "high",
+  "description": "At least 10 failed mail logins from one address within 10 minutes.",
+  "tags": [
+   "attack.credential_access",
+   "attack.t1110.001"
+  ],
+  "correlation": {
+   "type": "event_count",
+   "rules": [
+    "mail_auth_failure"
+   ],
+   "group-by": [
+    "SourceIp"
+   ],
+   "timespan": "10m",
+   "condition": {
+    "gte": 10
+   }
+  },
+  "x-antodon-response": {
+   "action": "block_ip",
+   "hours": 24
+  }
+ },
+ {
+  "id": "antodon-perimeter-mail-spray",
+  "name": "mail_password_spray",
+  "title": "Mail password spray",
+  "level": "high",
+  "description": "At least 5 different mail accounts tried from one address within 10 minutes.",
+  "tags": [
+   "attack.credential_access",
+   "attack.t1110.003"
+  ],
+  "correlation": {
+   "type": "value_count",
+   "rules": [
+    "mail_auth_failure"
+   ],
+   "group-by": [
+    "SourceIp"
+   ],
+   "timespan": "10m",
+   "condition": {
+    "field": "User",
+    "gte": 5
+   }
+  },
+  "x-antodon-response": {
+   "action": "block_ip",
+   "hours": 24
+  }
+ },
+ {
+  "id": "antodon-perimeter-web-login-failure",
+  "name": "web_login_failure",
+  "title": "Failed web login",
+  "level": "low",
+  "status": "stable",
+  "description": "A form or API login refused: a POST answered 401 or 403. Feeds the web login brute force correlation; no finding alone.",
+  "logsource": {
+   "product": "linux",
+   "category": "webserver"
+  },
+  "detection": {
+   "selection": {
+    "cs-method": "POST",
+    "sc-status": [
+     401,
+     403
+    ]
+   },
+   "condition": "selection"
+  },
+  "tags": [
+   "attack.credential_access",
+   "attack.t1110"
+  ]
+ },
+ {
+  "id": "antodon-perimeter-web-login-brute-force",
+  "name": "web_login_brute_force",
+  "title": "Web login brute force",
+  "level": "high",
+  "description": "At least 10 refused logins (POST answered 401 or 403) from one address within 10 minutes.",
+  "tags": [
+   "attack.credential_access",
+   "attack.t1110"
+  ],
+  "correlation": {
+   "type": "event_count",
+   "rules": [
+    "web_login_failure"
+   ],
+   "group-by": [
+    "SourceIp"
+   ],
+   "timespan": "10m",
+   "condition": {
+    "gte": 10
+   }
+  },
+  "x-antodon-response": {
+   "action": "block_ip",
+   "hours": 6
+  }
+ },
+ {
+  "id": "antodon-perimeter-web-login-slow",
+  "name": "web_login_slow_brute_force",
+  "title": "Slow web login brute force",
+  "level": "high",
+  "description": "At least 20 refused logins (POST answered 401 or 403) from one address within an hour: a spray or a brute force kept under the 10-minute threshold. A busy office behind one address can reach it too: list such addresses in never-block.",
+  "tags": [
+   "attack.credential_access",
+   "attack.t1110.003"
+  ],
+  "correlation": {
+   "type": "event_count",
+   "rules": [
+    "web_login_failure"
+   ],
+   "group-by": [
+    "SourceIp"
+   ],
+   "timespan": "1h",
+   "condition": {
+    "gte": 20
+   }
+  },
+  "x-antodon-response": {
+   "action": "block_ip",
+   "hours": 6
+  }
+ },
+ {
+  "id": "antodon-perimeter-web-request",
+  "name": "web_request",
+  "title": "Web request",
+  "level": "informational",
+  "status": "stable",
+  "description": "Any request nginx answered. Feeds the flood correlation; no finding alone.",
+  "logsource": {
+   "product": "linux",
+   "category": "webserver"
+  },
+  "detection": {
+   "selection": {
+    "class_uid": 4001,
+    "activity_id": 6
+   },
+   "condition": "selection"
+  },
+  "tags": [
+   "attack.impact",
+   "attack.t1498"
+  ]
+ },
+ {
+  "id": "antodon-perimeter-web-flood",
+  "name": "web_flood",
+  "title": "HTTP flood",
+  "level": "high",
+  "description": "At least 600 requests from one address within a minute (10 a second, sustained): more than a person or a browser makes. Not for a proxy's address (proxies.list): its volume is its visitors'.",
+  "tags": [
+   "attack.impact",
+   "attack.t1498.001"
+  ],
+  "correlation": {
+   "type": "event_count",
+   "rules": [
+    "web_request"
+   ],
+   "group-by": [
+    "SourceIp"
+   ],
+   "timespan": "1m",
+   "condition": {
+    "gte": 600
+   }
+  },
+  "x-antodon-response": {
+   "action": "block_ip",
+   "hours": 1
+  },
+  "x-antodon-ignore-proxies": true
+ }
+]

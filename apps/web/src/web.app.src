@@ -1,0 +1,23 @@
+{application, web, [
+    {description,  "eagent's web layer: the one HTTP/WebSocket server (API, dashboard, pages)"},
+    {vsn,          "0.1.0"},
+    {registered,   [web_sup, nova_frontend_sup, nova_ws_registry, eagent_sessions]},
+    {mod,          {web_app, []}},
+    {applications, [
+        kernel, stdlib, inets, ssl, crypto,
+        ranch, cowlib, cowboy, jsx, thoas,
+        %% the MQTT bridge, the sandbox and NCM are optional: a release may leave them out
+        models, agents, vecstore, stem
+    ]},
+    {env, [
+        {port,              8080},
+        {num_acceptors,     100},
+        {max_connections,   1000},
+        {static_dir,        "priv/static"},
+        {uploads_dir,       "priv/uploads"},
+        {allowed_origins,   [<<"*">>]},
+        {api_version,       <<"v1">>}
+    ]},
+    {modules, []},
+    {licenses, ["Apache-2.0"]}
+]}.

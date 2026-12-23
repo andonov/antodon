@@ -1,0 +1,8 @@
+eagent-swarm-engine (eSE, the eagent Swarm Engine)
+Copyright 2026 Quanterall
+
+Licensed under the Apache License, Version 2.0 (LICENSE).
+
+eSE was first built inside satellite-swarm-eagents
+(https://github.com/quanterall/satellite-swarm-eagents), Copyright 2026 Quanterall,
+Apache-2.0, where its first domain, simulated satellites, remains.

@@ -1,0 +1,23 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 The Antodon authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# remove: the program goes, state and settings stay (a reinstall goes on).
+# purge: everything goes (spec FR-IN-08), Antodon's firewall table too.
+set -e
+case "$1" in
+    remove)
+        # no helper any more: its blocks must not outlive it
+        command -v nft >/dev/null 2>&1 && nft delete table inet antodon 2>/dev/null || true
+        [ -d /run/systemd/system ] && systemctl daemon-reload || true
+        ;;
+    purge)
+        command -v nft >/dev/null 2>&1 && nft delete table inet antodon 2>/dev/null || true
+        rm -rf /var/lib/antodon /var/lib/antodon-helper /etc/antodon
+        # only the package's own system user (deluser --system leaves anyone else)
+        if getent passwd _antodon >/dev/null; then deluser --system _antodon >/dev/null 2>&1 || true; fi
+        if getent group _antodon >/dev/null; then delgroup --system _antodon >/dev/null 2>&1 || true; fi
+        [ -d /run/systemd/system ] && systemctl daemon-reload || true
+        ;;
+esac
+exit 0

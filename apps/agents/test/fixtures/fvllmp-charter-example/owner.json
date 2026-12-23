@@ -1,0 +1,9 @@
+{
+  "fvllmp_owner": 1,
+  "node": "test-node",
+  "owner": "Test Owner",
+  "owner_pub": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEcV0BVLGgX+VQmXNIJsV1nYKEWeX6\nfE9sEXdoMsZVx4W2cK2pCktV9GTgcak6poyK+StBPNaGG4mEFSDAT3FZQg==\n-----END PUBLIC KEY-----\n",
+  "owner_sha256": "4a77091073a01859a4eaab035f3b067ed5fb03446a304b19ade802300179eba9",
+  "owner_signature": "MEUCIDmEzRwVfZRdm580c9SWzYucri2qXvXCM+8ZXbCFdZx8AiEAu/P2RNzYzYLlZquV/lvcQY9Knw9ZBgqRGH74BYcjThI=",
+  "node_signature": "MEQCIB3a7LjcQjlCdCsdzh8xc573wKn6sK88IIaLmd2/TxyHAiBeTm0MI4E7p/i9SEBby6TFV+aicGaVzn3lyxw6zdBR9Q=="
+}

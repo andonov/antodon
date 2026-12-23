@@ -1,0 +1,16 @@
+{application, respond, [
+    {description,  "Antodon's response: the helper client, response policy, approvals of actions"},
+    {vsn,          "0.1.0"},
+    {registered,   [respond_sup, respond_helper, respond_guard, respond_verify]},
+    {mod,          {respond_app, []}},
+    {applications, [kernel, stdlib, audit]},   %% audit first: content loads are recorded
+    {env, [
+        %% helper_socket: the helper's socket (ANTODON_HELPER_SOCKET wins)
+        %% state_dir: kill switch and pause (else ANTODON_RESPOND_DIR, AGENTS_STATS_DIR)
+        {timeout_ms, 10000},
+        {max_automatic_per_hour, 30},
+        {verify_after_ms, 600000}
+    ]},
+    {modules, []},
+    {licenses, ["Apache-2.0"]}
+]}.

@@ -1,0 +1,49 @@
+{application, mqtt_bridge, [
+    {description,  "MQTT bridge for eagent — bidirectional integration"},
+    {vsn,          "0.1.0"},
+    {registered,   [mqtt_bridge_sup, mqtt_client, mqtt_agent_bridge,
+                    mqtt_topic_router, mqtt_team_sup]},
+    {mod,          {mqtt_bridge_app, []}},
+    {applications, [
+        kernel,
+        stdlib,
+        crypto,
+        ssl,
+        emqtt,
+        thoas,
+        agents
+    ]},
+    {env, [
+        %% EMQX connection settings — override in sys.config or env vars
+        {host,           "localhost"},
+        {port,           1883},
+        {username,       ""},
+        {password,       ""},
+        {clientid,       "agents-erl-bridge"},
+        {clean_start,    true},
+        {keepalive,      60},
+        {ssl,            false},
+
+        %% Default subscriptions on startup
+        {subscribe_topics, [
+            <<"agents/#">>,
+            <<"system/#">>,
+            <<"broadcast">>
+        ]},
+
+        %% QoS for default subscriptions
+        {default_qos, 1},
+
+        %% Reconnect behaviour
+        {reconnect_initial_delay_ms, 1000},
+        {reconnect_max_delay_ms,     30000},
+
+        %% Topic prefix for outbound agent events
+        {agent_event_prefix, <<"agents-erl">>},
+
+        %% Enable/disable bridge (set false to skip MQTT at startup)
+        {enabled, true}
+    ]},
+    {modules, []},
+    {licenses, ["Apache-2.0", "MIT"]}
+]}.

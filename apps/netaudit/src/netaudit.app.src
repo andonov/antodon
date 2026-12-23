@@ -1,0 +1,15 @@
+%% SPDX-FileCopyrightText: 2026 The Antodon authors
+%% SPDX-License-Identifier: Apache-2.0
+{application, netaudit,
+ [{description, "Antodon's firewall and routing audit: every chain, the routes, Docker's containers, and the holes"},
+  {vsn, "0.1.0"},
+  {registered, [netaudit]},
+  {mod, {netaudit_app, []}},
+  {applications, [kernel, stdlib, agents, respond, collect]},
+  {env, [
+      %% how often the audit runs (minutes); 0: only when asked
+      {every_minutes, 15}
+  ]},
+  {modules, []},
+  {licenses, ["Apache-2.0"]}
+ ]}.

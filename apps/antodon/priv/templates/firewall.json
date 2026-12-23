@@ -1,0 +1,96 @@
+{
+ "id": "firewall",
+ "version": 1,
+ "profile": {
+  "id": "firewall",
+  "name": "Firewall",
+  "kind": "software",
+  "description": "ufw (or plain nftables) and Antodon's own block table.",
+  "instructions": "You watch one component of this Ubuntu server for Antodon. Answer from the data your tools return, never from guesses; give numbers with their time span. You never change the system yourself: an action is a request (request_action) that waits for the owner unless the owner made it automatic. For the firewall: Antodon adds and removes only its own blocks, in its own nftables table; the owner's ufw rules are the owner's. If ufw is switched off, say so plainly and give the command to switch it back on, after allowing SSH.",
+  "metrics": [
+   {
+    "name": "ufw_enabled",
+    "unit": "",
+    "min": 1,
+    "max": 1,
+    "description": "ufw switched on (1) or off (0); no value without ufw"
+   },
+   {
+    "name": "antodon_blocks",
+    "unit": "addresses",
+    "min": 0,
+    "max": 500,
+    "description": "Addresses Antodon blocks now"
+   }
+  ],
+  "tools": [
+   "device_metrics",
+   "events_query",
+   "ioc_lookup",
+   "firewall_state",
+   "request_action"
+  ],
+  "criticality": 2,
+  "exposure": "internet",
+  "response_policy": {
+   "automatic": []
+  },
+  "depends_on": [],
+  "monitor": {
+   "enabled": true,
+   "every_minutes": 5,
+   "window_minutes": 15,
+   "checks": [
+    "routine security check of firewall"
+   ],
+   "cooldown_minutes": 60,
+   "judge": "window"
+  },
+  "explanations": {
+   "abnormal:ufw_enabled": "{name}: ufw is switched off.{readings}\n\nEvery port of this server is reachable unless something else filters it. If that was not on purpose: sudo ufw allow OpenSSH, then sudo ufw enable. Antodon's own blocks keep working either way.",
+   "abnormal:antodon_blocks": "{name}: Antodon blocks {value} addresses; normal is {range}.{readings}\n\nA large attack, or detections firing on normal traffic. Firewall lists them with their reasons; the kill switch with rollback removes them all.",
+   "step_failed:firewall_state": "{name}: Antodon's privileged helper did not answer, so its block table could not be read.{readings}\n\nWithout the helper no block can be made or removed. Check it: sudo systemctl status antodon-helper; its log: sudo journalctl -u antodon-helper -n 50."
+  }
+ },
+ "seeds": [
+  {
+   "seed_id": "firewall.routine_check",
+   "version": 1,
+   "example": "routine security check of firewall",
+   "steps": [
+    {
+     "tool": "device_metrics",
+     "args": {
+      "operation": "summary",
+      "device": "firewall",
+      "metric": "ufw_enabled"
+     }
+    },
+    {
+     "tool": "device_metrics",
+     "args": {
+      "operation": "summary",
+      "device": "firewall",
+      "metric": "antodon_blocks"
+     }
+    },
+    {
+     "tool": "firewall_state",
+     "args": {}
+    }
+   ]
+  }
+ ],
+ "golden": [
+  {
+   "id": "firewall-routine",
+   "question": "routine security check of firewall",
+   "checks": [
+    {
+     "type": "uses_tool",
+     "tool": "firewall_state"
+    }
+   ]
+  }
+ ]
+}

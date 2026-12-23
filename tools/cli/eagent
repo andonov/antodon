@@ -1,0 +1,791 @@
+#!/usr/bin/env python3
+"""eagent at the terminal: talk to its instances from a prompt.
+
+    eagent                        the prompt (plain text goes to the current instance; /help lists the commands)
+    eagent ask <id> "question"    one question, the answer on stdout
+    eagent <command> [args]       any prompt command once, e.g. eagent alerts, eagent -i pump-02 metrics,
+                                  eagent prove "theorem t (n : ℕ) : Even (n * (n + 1))", eagent run python f.py
+    eagent status                 eagent's health, in one line (byobu's status uses it)
+
+Configuration: EAGENT_URL (default http://127.0.0.1:8080) and the operator's or a team's token, from
+EAGENT_TOKEN_FILE (default ~/.config/eagent/token), else EAGENT_TOKEN. ~/.config/eagent/cli.env may set both.
+Python's standard library only.
+"""
+import re
+import json
+import os
+import select
+import readline  # noqa: F401  (line editing and history for input())
+import shlex
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+CONF = os.path.expanduser("~/.config/eagent")
+HISTORY = os.path.join(CONF, "history")
+USER = os.environ.get("USER", "user")
+DIM = sys.stdout.isatty()
+
+
+def dim(s):
+    return "\033[2m%s\033[0m" % s if DIM else s
+
+
+def clip(s, n):
+    s = s if isinstance(s, str) else json.dumps(s, ensure_ascii=False)
+    s = " ".join(s.split())
+    return s if len(s) <= n else s[:n - 1] + "…"
+
+
+def num(v):
+    return "%.6g" % v if isinstance(v, float) else ("" if v is None else str(v))
+
+
+def when(ms):
+    return time.strftime("%Y-%m-%d %H:%M", time.localtime(ms / 1000)) if ms else ""
+
+
+def settings():
+    env = {}
+    p = os.path.join(CONF, "cli.env")
+    if os.path.exists(p):
+        for line in open(p):
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.strip().split("=", 1)
+                env[k] = v
+    url = os.environ.get("EAGENT_URL") or env.get("EAGENT_URL") or "http://127.0.0.1:8080"
+    tf = os.path.expanduser(os.environ.get("EAGENT_TOKEN_FILE") or env.get("EAGENT_TOKEN_FILE") or os.path.join(CONF, "token"))
+    token = open(tf).read().strip() if os.path.exists(tf) else os.environ.get("EAGENT_TOKEN", "")
+    return url.rstrip("/"), token
+
+
+class Api:
+    def __init__(self):
+        self.url, self.token = settings()
+
+    def call(self, method, path, body=None, timeout=30, query=None):
+        h = {"content-type": "application/json"}
+        if self.token:
+            h["authorization"] = "Bearer " + self.token
+        if query:
+            path += "?" + urllib.parse.urlencode({k: v for k, v in query.items() if v is not None})
+        req = urllib.request.Request(self.url + "/api/v1" + path,
+                                     json.dumps(body).encode() if body is not None else None, h, method=method)
+        try:
+            return json.load(urllib.request.urlopen(req, timeout=timeout))
+        except urllib.error.HTTPError as e:
+            try:
+                msg = json.load(e).get("error", "")
+            except Exception:  # noqa: BLE001
+                msg = ""
+            raise SystemExit("eagent: %s %s -> HTTP %d %s" % (method, path, e.code, clip(msg, 300)))
+        except urllib.error.URLError as e:
+            raise SystemExit("eagent: cannot reach %s (%s)" % (self.url, e.reason))
+
+    def instances(self):
+        return self.call("GET", "/instances").get("profiles", [])
+
+    def alerts(self):
+        return self.call("GET", "/alerts", query={"status": "open"}).get("alerts", [])
+
+    def wait(self, inst, job_id, show=True):
+        """A job's end; a timer meanwhile; Ctrl-C stops waiting (the job goes on)."""
+        t0, done = time.time(), threading.Event()
+        if show and sys.stderr.isatty():
+            def tick():
+                while not done.wait(0.5):
+                    sys.stderr.write("\r  … %d s " % (time.time() - t0)); sys.stderr.flush()
+                sys.stderr.write("\r" + " " * 20 + "\r"); sys.stderr.flush()
+            threading.Thread(target=tick, daemon=True).start()
+        try:
+            while True:
+                s = self.call("GET", "/instances/%s/jobs/%s" % (inst, job_id))
+                if s["status"] != "running":
+                    return s
+                time.sleep(1.5)
+        except KeyboardInterrupt:
+            print("\n(stopped waiting; the job goes on: /job %s)" % job_id)
+            return None
+        finally:
+            done.set()
+            time.sleep(0.05)
+
+
+def steps_of(r):
+    return [x for p in r.get("phase_trace", []) if p.get("phase") == "execute"
+            for x in (p.get("data") or {}).get("steps", [])]
+
+
+def show_answer(s):
+    if not s:
+        return
+    if s["status"] != "done":
+        print("failed:", s.get("error"))
+        return
+    r = s["result"]
+    print(r.get("reply", "").strip())
+    tools = ", ".join("%s%s" % (x["tool"], "" if x.get("ok", True) else " (failed)") for x in steps_of(r))
+    print(dim("(%s s%s)" % (round(r.get("duration_ms", 0) / 1000), "; " + tools if tools else "")))
+
+
+BARS = "▁▂▃▄▅▆▇█"
+
+
+def bar(frac, width=8):
+    """A horizontal bar for 0..1 (more is drawn as full, and marked)."""
+    f = max(0.0, frac or 0.0)
+    full = int(round(min(f, 1.0) * width))
+    return "█" * full + "·" * (width - full) + ("+" if f > 1.0 else " ")
+
+
+def spark(frac):
+    """One character for 0..1: a node's load in byobu's status line."""
+    return BARS[min(len(BARS) - 1, int(max(0.0, frac or 0.0) * (len(BARS) - 1) + 0.5))]
+
+
+def short_node(node):
+    """eagent@10.0.0.1 -> .1, eagent@node-b.lan -> node-b: short enough for a status line."""
+    host = node.split("@", 1)[-1]
+    parts = host.split(".")
+    return "." + parts[-1] if parts[-1].isdigit() else parts[0]
+
+
+def top_frame(x, prev, dt):
+    """The live view's lines for one /cluster answer (prev: the one before, for rates)."""
+    lines = ["eagent cluster, as %s sees it   %s   (q or Ctrl-C to leave)" % (x.get("node"), time.strftime("%H:%M:%S")),
+             ""]
+    if not x.get("clustered"):
+        return lines + ["%s runs alone (no EAGENT_CLUSTER)" % x.get("node")]
+    was = {n["node"]: n for n in (prev or {}).get("nodes", [])}
+    for n in x.get("nodes", []):
+        up = n.get("up")
+        cpus = n.get("cpus") or 1
+        ms, js = n.get("model_slots") or 1, n.get("job_slots") or 1
+        p = was.get(n["node"], {})
+        rate = lambda k: "%5.1f/min" % ((n.get(k, 0) - p.get(k, n.get(k, 0))) * 60.0 / dt) if dt else "     -   "
+        lines += ["%s%-20s %s   score %.2f   %d instances   model %s" % (
+                      "*" if n["node"] == x.get("node") else " ", n["node"], "up  " if up else "DOWN",
+                      n.get("score", 0), n.get("instances_count", 0), n.get("model") or "-"),
+                  "    model calls %s %d/%d   run %s   for others %s   sent away %s" % (
+                      bar(n.get("model_inflight", 0) / ms), n.get("model_inflight", 0), ms,
+                      rate("model_calls"), rate("model_calls_for_peers"), rate("model_calls_sent")),
+                  "    jobs        %s %d/%d" % (bar(n.get("jobs_running", 0) / js), n.get("jobs_running", 0), js),
+                  "    cpu load    %s %.1f/%d" % (bar((n.get("load1") or 0) / cpus), n.get("load1") or 0, cpus),
+                  "    memory free %s GB" % round((n.get("mem_available_mb") or 0) / 1024),
+                  ""]
+    lines.append("the next new instance goes to %s" % x.get("next_instance_on"))
+    return lines
+
+
+def top(api, every=2.0):
+    """The cluster's load, redrawn every few seconds until q or Ctrl-C."""
+    tty = sys.stdin.isatty()
+    old = None
+    if tty:
+        import termios
+        import tty as tty_mod
+        old = termios.tcgetattr(sys.stdin)
+        tty_mod.setcbreak(sys.stdin.fileno())
+    prev, t_prev = None, None
+    try:
+        while True:
+            x = api.call("GET", "/cluster", timeout=10)
+            now = time.time()
+            frame = top_frame(x, prev, (now - t_prev) if t_prev else 0)
+            sys.stdout.write("\033[H\033[2J" + "\n".join(frame) + "\n")
+            sys.stdout.flush()
+            prev, t_prev = x, now
+            if not tty:
+                return                                   # piped: one frame
+            r, _, _ = select.select([sys.stdin], [], [], every)
+            if r and sys.stdin.read(1) in ("q", "Q", "\x1b"):
+                return
+    except KeyboardInterrupt:
+        return
+    finally:
+        if old is not None:
+            import termios
+            termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old)
+
+
+def table(rows, head=None):
+    if not rows:
+        print("(none)"); return
+    rows = ([head] if head else []) + [[("" if c is None else str(c)) for c in r] for r in rows]
+    w = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
+    for n, r in enumerate(rows):
+        line = "  ".join(c.ljust(w[i]) for i, c in enumerate(r)).rstrip()
+        print(dim(line) if head and n == 0 else line)
+
+
+def read_program():
+    print(dim("(the program; end with a line holding only a dot, or Ctrl-D)"))
+    lines = []
+    while True:
+        try:
+            line = input()
+        except EOFError:
+            break
+        if line.strip() == ".":
+            break
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+HELP = """Type a question to ask the current instance. Commands:
+ the last answer   /good  /bad [the right answer]  /why  /again
+ the instance      /list  /use <id>  /profile  /prompt  /history [days]  /metrics [metric [minutes]]
+                   /rules [approve|retire <id>]  /procedures [approve|retire|reset|forget <id>]
+                   /golden [run]  /pipeline (STEM: the last request's 8 phases)
+                   /averato [new [person] [quiet] | pair <code> [person] | revoke <key>]  (chat with it from your phone)
+ questions         /new (a new conversation)  /jobs  /job <id>  /rounds <n|off>  /schema <file.json|off>
+ documentation     /docs <query>  /ingest <file>
+ documents         /doc list [tag] | search <words> | show <doc> [-s <heading>] [-v <n>] | new <title> [file]
+                   /doc upload <file> [doc] | edit <doc> | section <doc> <heading> [file]
+                   /doc replace <doc> <find> <with> [--all] | append <doc> <text> [-s <heading>]
+                   /doc tag <doc> <tags> | versions <doc> | restore <doc> <n> | delete <doc>   (edits: -m <note>)
+ commerce         /commerce [overview | catalog | sales [n] | purchases [n]]   (purchases wait: /approvals, /approve)
+ files            /files [overview | ls <root/path> | plan|organize <root/path> <by> | archive <root/path>... | send <archive> <dest>]
+ operations        /alerts  /ack <alert>  /approvals  /approve <id> [note]  /reject <id> [note]
+                   /templates  /create <template> <id> [name=value ...]  /stats [1h|24h|7d|30d]  /whoami  /status
+                   /cluster  /top (every node's load, live)
+ without instance  /prove <statement> [-- lemma; lemma]  /run <python|erlang|elixir|lua|shell> [file]
+                   /help  /quit"""
+
+
+class Session:
+    def __init__(self, api, cur=None):
+        self.api, self.cur = api, cur
+        self.conv = "cli-%d" % time.time()
+        self.last = None            # {"question", "status"} of the last answer
+        self.rounds = None
+        self.schema = None
+        self.oneshot = False        # run once from the shell: a command's failure is the exit status
+
+    # --- asking ---
+    def ask(self, text, conv=None, show=True):
+        if not self.cur:
+            print("no instance: /list, then /use <id>"); return
+        body = {"message": text, "mode": "deep", "requester": "cli:" + USER, "conversation_id": conv or self.conv}
+        if self.rounds:
+            body["max_tool_rounds"] = self.rounds
+        if self.schema:
+            body["output_schema"] = self.schema
+        j = self.api.call("POST", "/instances/%s/jobs" % self.cur, body)
+        s = self.api.wait(self.cur, j["job_id"], show)
+        if s:
+            self.last = {"question": text, "status": s, "instance": self.cur}
+        show_answer(s)
+
+    def need_last(self):
+        if not self.last or self.last["status"].get("status") != "done":
+            raise SystemExit("no answer yet in this session")
+        return self.last["status"]["result"]
+
+    def need_cur(self):
+        if not self.cur:
+            raise SystemExit("no instance: /list, then /use <id>")
+        return self.cur
+
+    def profile(self):
+        return self.api.call("GET", "/instances/%s" % self.need_cur())
+
+    # --- commands: cmd_<name>(args) ---
+    def cmd_help(self, a):
+        print(HELP)
+
+    def cmd_list(self, a):
+        table([("*" if i["id"] == self.cur else " ", i["id"], i.get("kind", ""), i.get("name", ""))
+               for i in self.api.instances()])
+
+    def cmd_use(self, a):
+        want = a[0] if a else ""
+        ids = [i["id"] for i in self.api.instances()]
+        match = [i for i in ids if i == want] or [i for i in ids if i.startswith(want)]
+        if len(match) == 1:
+            self.cur, self.conv = match[0], "cli-%d" % time.time()
+            print("now:", self.cur)
+        else:
+            print("no single instance matches %r (/list shows them)" % want)
+
+    def cmd_new(self, a):
+        self.conv = "cli-%d" % time.time(); print("a new conversation")
+
+    # the last answer
+    def feedback(self, helpful, correct=None):
+        r = self.need_last()
+        body = {"run_id": r["run_id"], "helpful": helpful}
+        if correct:
+            body["correct_answer"] = correct
+        out = self.api.call("POST", "/instances/%s/feedback" % self.last["instance"], body)
+        notes = []
+        if out.get("suggested_case"):
+            notes.append("suggested as golden case %s" % out["suggested_case"])
+        if out.get("golden_case") or out.get("case"):
+            notes.append("saved as golden case %s" % (out.get("golden_case") or out.get("case")))
+        print("recorded" + (": " + "; ".join(notes) if notes else ""))
+
+    def cmd_good(self, a):
+        self.feedback(True)
+
+    def cmd_bad(self, a):
+        self.feedback(False, " ".join(a) or None)
+
+    def cmd_why(self, a):
+        r = self.need_last()
+        q = r.get("quality") or {}
+        print("path %s, %s s, run %s%s" % (r.get("path"), round(r.get("duration_ms", 0) / 1000), r.get("run_id"),
+                                          ", procedure %s" % r["procedure"] if r.get("procedure") else ""))
+        if q:
+            print("quality:", ", ".join("%s=%s" % (k, v) for k, v in q.items()))
+        for p in r.get("phase_trace", []):
+            d = p.get("data") or {}
+            if p.get("phase") == "execute":
+                for n, x in enumerate(d.get("steps", []), 1):
+                    print("  %d. %s%s" % (n, x.get("tool"), "" if x.get("ok", True) else " (failed)"))
+            else:
+                extra = clip({k: v for k, v in d.items() if k != "steps"}, 150) if d else ""
+                ms = " %s ms" % p["ms"] if p.get("ms") else ""
+                print(dim("  [%s%s] %s" % (p.get("phase"), ms, extra)))
+
+    def cmd_again(self, a):
+        if not self.last:
+            raise SystemExit("no question yet in this session")
+        self.ask(self.last["question"], conv="cli-%d" % time.time())
+
+    # the instance
+    def cmd_profile(self, a):
+        x = self.profile()
+        p = x.get("profile", {})
+        print("%s: %s (%s)" % (p.get("id"), p.get("name"), p.get("kind")))
+        for k in ("description", "owner", "tools", "mcp_tools", "metrics", "monitor", "depends_on", "docs_domain",
+                  "device", "fast_path"):
+            if p.get(k) not in (None, [], {}, ""):
+                print("  %-12s %s" % (k, clip(p[k], 200)))
+        print("  %-12s %s" % ("agent", "running" if (x.get("agent") or {}).get("running") else "not running"))
+        print("  %-12s %s" % ("docs", "indexed" if (x.get("docs") or {}).get("indexed") else "not indexed"))
+        m = x.get("metrics") or {}
+        if m.get("declared_not_reporting"):
+            print("  %-12s %s" % ("silent", ", ".join(m["declared_not_reporting"])))
+        if p.get("instructions"):
+            print("instructions:\n  " + p["instructions"].strip().replace("\n", "\n  "))
+
+    def cmd_prompt(self, a):
+        x = self.api.call("GET", "/instances/%s/prompt" % self.need_cur())
+        print(x.get("prompt") or x.get("system_prompt") or json.dumps(x, indent=1, ensure_ascii=False))
+
+    def cmd_history(self, a):
+        days = a[0] if a else "90"
+        ev = self.api.call("GET", "/instances/%s/timeline" % self.need_cur(), query={"days": days}).get("events", [])
+        table([(when(e.get("at")), e.get("type"), clip(e.get("data") or "", 110)) for e in ev[:40]])
+        if len(ev) > 40:
+            print(dim("(%d more)" % (len(ev) - 40)))
+
+    def cmd_metrics(self, a):
+        x = self.profile()
+        p = x.get("profile") or {}
+        dev = p.get("device") or self.cur
+        units = {m.get("name"): m.get("unit", "") for m in p.get("metrics", []) if isinstance(m, dict)}
+        if dev not in [d.get("device") for d in self.api.call("GET", "/devices").get("devices", [])]:
+            raise SystemExit("no readings from %s yet" % dev)
+        if a:
+            q = {"metric": a[0], "window_minutes": a[1] if len(a) > 1 else "60", "limit": "1"}
+            m = self.api.call("GET", "/devices/%s/metrics" % dev, query=q)
+            s = m.get("summary") or m
+            print("%s (%s) over %s min: %s" % (a[0], units.get(a[0], ""), q["window_minutes"],
+                                              ", ".join("%s %s" % (k, num(s[k])) for k in
+                                                        ("last", "min", "mean", "max", "stddev", "slope_per_min", "count")
+                                                        if k in s)))
+        else:
+            m = self.api.call("GET", "/devices/%s/metrics" % dev)
+            table([(i.get("metric"), "%.6g" % i["last_value"] if isinstance(i.get("last_value"), (int, float))
+                    else i.get("last_value"), units.get(i.get("metric"), ""), i.get("samples"), when(i.get("last_ts")))
+                   for i in m.get("metrics", [])], head=("metric", "last", "unit", "samples", "at"))
+
+    def status_change(self, kind, a, verbs):
+        inst = self.need_cur()
+        if not a:
+            key = "rules" if kind == "rules" else "procedures"
+            xs = self.api.call("GET", "/instances/%s/%s" % (inst, key)).get(key, [])
+            table([(x.get("id"), x.get("status"), clip(x.get("text") or x.get("rule") or x.get("example") or "", 90))
+                   for x in xs], head=("id", "status", "what"))
+            return
+        if len(a) < 2 or a[0] not in verbs:
+            raise SystemExit("usage: /%s [%s <id>]" % (kind, "|".join(verbs)))
+        if a[0] == "forget":
+            self.api.call("DELETE", "/instances/%s/%s/%s" % (inst, kind, a[1]))
+        else:
+            self.api.call("PUT", "/instances/%s/%s/%s" % (inst, kind, a[1]), {"status": verbs[a[0]]})
+        print("%s %s" % (a[1], a[0] + ("d" if a[0].endswith("e") else "ed")))
+
+    def cmd_averato(self, a):
+        """The instance as a chat in the Averato Messenger: its keys, a new one, or one revoked."""
+        inst = self.need_cur()
+        path = "/instances/%s/averato-keys" % inst
+        a = " ".join(a).split()        # "eagent averato new Ivan" passes one string
+        if a and a[0] == "new":
+            words = a[1:]
+            body = {"notify": "quiet" not in words}
+            person = [w for w in words if w != "quiet"]
+            if person:
+                body["person"] = person[0]
+            x = self.api.call("POST", path, body)
+            print("In the Averato Messenger: Chats, AI agent. Enter:")
+            print("  service address  %s" % (x.get("service_address") or
+                                              "(eagent's https address: set EAGENT_AVERATO_URL or EAGENT_PUBLIC_URL)"))
+            print("  agent name       %s" % x["agent"])
+            print("  access key       %s" % x["key"])
+            print(dim("The key is shown only now. %s" % ("Alerts and approvals come as messages too."
+                                                         if body["notify"] else "No notifications (quiet).")))
+        elif a and a[0] == "pair" and len(a) > 1:
+            # the pairing code the messenger shows (On my computer); the code may be written with spaces
+            words, taken, n = a[1:], [], 0
+            for w in words:                       # the code's words until its 26 characters (after AV2)
+                if n >= 26:
+                    break
+                taken.append(w)
+                n += len(re.sub(r"(?i)^AV2|[-\s]", "", w))
+            code, person = " ".join(taken), words[len(taken):]
+            body = {"pairing_code": code}
+            if person:
+                body["person"] = person[0]
+            x = self.api.call("POST", path, body)
+            print("Paired: %s (%s). The companion, eagent-peer, carries the chat; while it runs, the agent shows as "
+                  "online in the messenger." % (x["agent"], x["paired"]["id"]))
+        elif a and a[0] == "revoke" and len(a) > 1:
+            self.api.call("DELETE", "%s/%s" % (path, a[1]))
+            print("revoked %s" % a[1])
+        else:
+            keys = self.api.call("GET", path).get("keys", [])
+            if not keys:
+                print(dim("no keys yet: /averato new [person] to make one"))
+            table([[k["id"], k.get("person", ""), "yes" if k.get("notify") else "no", when(k.get("created_at"))]
+                   for k in keys], ["key", "person", "notifications", "made"])
+
+    def cmd_rules(self, a):
+        self.status_change("rules", a, {"approve": "active", "retire": "deprecated"})
+
+    def cmd_procedures(self, a):
+        self.status_change("procedures", a, {"approve": "committed", "retire": "retired", "reset": "progenitor",
+                                             "forget": None})
+
+    def cmd_golden(self, a):
+        inst = self.need_cur()
+        if a and a[0] == "run":
+            print(dim("(running the golden set …)"))
+            x = self.api.call("POST", "/instances/%s/golden/run" % inst, timeout=1800)
+            run = x.get("run", x)
+        else:
+            g = self.api.call("GET", "/instances/%s/golden" % inst)
+            table([(c.get("id"), clip(c.get("question") or "", 60),
+                    clip("; ".join(k.get("answer") or k.get("type", "") for k in c.get("checks", [])), 60))
+                   for c in g.get("cases", [])], head=("case", "question", "expected"))
+            if g.get("suggested"):
+                print(dim("%d suggested from helpful answers" % len(g["suggested"])))
+            if not g.get("enough"):
+                print(dim("(learned rules are measured only from %s cases)" % g.get("minimum")))
+            run = g.get("last_run")
+        if run:
+            print("run %s (%s, %s): %s of %s passed%s" % (run.get("id"), run.get("trigger"), when(run.get("started_at")),
+                                                       run.get("passed"), run.get("total"),
+                                                       "; regressions: %s" % run["regressions"] if run.get("regressions") else ""))
+
+    def cmd_pipeline(self, a):
+        x = self.api.call("GET", "/instances/%s/pipeline" % self.need_cur())
+        s = x.get("status")
+        if not s:
+            print("no request through the pipeline yet (since eagent started)"); return
+        print("%s: %s, %s requests, %s%% succeeded, last %s ms, mean %s ms%s" % (
+            self.cur, s.get("pipeline_state"), s.get("total_tasks"), round(100 * (s.get("success_rate") or 0)),
+            s.get("last_task_duration_ms"), round(s.get("avg_duration_ms") or 0),
+            "; last error: %s" % s["last_error"] if s.get("last_error") else ""))
+        order = ["perceive", "adapt", "skill_match", "reason", "plan", "execute", "learn", "respond"]
+        ph = s.get("phases") or {}
+        table([(n, (ph.get(n) or {}).get("state"), num((ph.get(n) or {}).get("duration_ms")),
+                clip((ph.get(n) or {}).get("result") or "", 90)) for n in order],
+              head=("phase", "state", "ms", "result"))
+
+    # questions
+    def cmd_jobs(self, a):
+        js = self.api.call("GET", "/instances/%s/jobs" % self.need_cur()).get("jobs", [])
+        # job times are in seconds
+        table([(j.get("id"), j.get("status"), when((j.get("started_at") or 0) * 1000),
+                "%s s" % (j["finished_at"] - j["started_at"]) if j.get("finished_at") else "", j.get("requester"))
+               for j in js], head=("job", "status", "started", "took", "by"))
+
+    def cmd_job(self, a):
+        if not a:
+            raise SystemExit("usage: /job <id>")
+        s = self.api.wait(self.need_cur(), a[0])
+        if s:
+            self.last = {"question": s.get("message", ""), "status": s, "instance": self.cur}
+        show_answer(s)
+
+    def cmd_rounds(self, a):
+        self.rounds = None if not a or a[0] == "off" else int(a[0])
+        print("tool rounds:", self.rounds or "the instance's default")
+
+    def cmd_schema(self, a):
+        self.schema = None if not a or a[0] == "off" else json.load(open(os.path.expanduser(a[0])))
+        print("answer schema:", "on" if self.schema else "off")
+
+    # documentation
+    def domain(self):
+        return (self.profile().get("profile") or {}).get("docs_domain") or self.cur
+
+    def cmd_docs(self, a):
+        if not a:
+            raise SystemExit("usage: /docs <query>")
+        x = self.api.call("POST", "/knowledge/search", {"domain": self.domain(), "query": " ".join(a), "k": 5})
+        hits = x.get("results") or x.get("hits") or []
+        for h in hits:
+            md = h.get("metadata") or {}
+            print("%s  %s" % (dim("%.2f" % (h.get("score") or 0)), md.get("source") or h.get("id")))
+            print("   " + clip(h.get("text") or md.get("text") or "", 300))
+        if not hits:
+            print("(nothing found)")
+
+    def cmd_ingest(self, a):
+        if not a:
+            raise SystemExit("usage: /ingest <file>")
+        path = os.path.expanduser(a[0])
+        text = open(path).read()
+        body = {"domain": self.domain(), "source": os.path.basename(path), "text": text,
+                "format": "markdown" if path.endswith(".md") else "text"}
+        x = self.api.call("POST", "/knowledge/ingest", body, timeout=600)
+        print("ingested into %s: %s" % (body["domain"], clip({k: v for k, v in x.items() if k != "ids"}, 200)))
+
+    def cmd_doc(self, a):
+        # the documents (create, search, read, edit) are eagent-doc's, in Erlang, beside this file
+        exe = os.path.join(os.path.dirname(os.path.realpath(__file__)), "eagent-doc")
+        r = subprocess.call([exe] + (["-i", self.cur] if self.cur else []) + a, env=dict(os.environ, EAGENT_URL=self.api.url))
+        if r and self.oneshot:
+            sys.exit(r)
+
+    def cmd_commerce(self, a):
+        # what the instance sells and buys: eagent-commerce, in Erlang, beside this file
+        exe = os.path.join(os.path.dirname(os.path.realpath(__file__)), "eagent-commerce")
+        r = subprocess.call([exe] + (["-i", self.cur] if self.cur else []) + a, env=dict(os.environ, EAGENT_URL=self.api.url))
+        if r and self.oneshot:
+            sys.exit(r)
+
+    def cmd_files(self, a):
+        # the instance's local files: eagent-files, in Erlang, beside this file
+        exe = os.path.join(os.path.dirname(os.path.realpath(__file__)), "eagent-files")
+        r = subprocess.call([exe] + (["-i", self.cur] if self.cur else []) + a, env=dict(os.environ, EAGENT_URL=self.api.url))
+        if r and self.oneshot:
+            sys.exit(r)
+
+    # operations
+    def cmd_alerts(self, a):
+        table([(x["id"], x.get("instance"), x.get("metric") or x.get("key"),
+                "%s %s" % (num(x.get("value")), x.get("unit", "")) if x.get("value") is not None
+                else clip(x.get("detail") or x.get("kind") or "", 50),
+                "%s–%s" % (num(x.get("min")), num(x.get("max"))) if x.get("max") is not None else "",
+                when(x.get("opened_at"))) for x in self.api.alerts()],
+              head=("alert", "instance", "what", "value", "normal", "since"))
+
+    def cmd_ack(self, a):
+        if not a:
+            raise SystemExit("usage: /ack <alert>")
+        self.api.call("POST", "/alerts/%s/ack" % a[0], {"by": USER}); print("acknowledged", a[0])
+
+    def cmd_approvals(self, a):
+        xs = self.api.call("GET", "/approvals", query={"status": a[0] if a else "pending"}).get("approvals", [])
+        table([(x["id"], x.get("instance"), x.get("status"), clip(x.get("summary") or "", 60),
+                when(x.get("expires_at"))) for x in xs], head=("approval", "instance", "status", "what", "expires"))
+
+    def decide(self, verb, a):
+        if not a:
+            raise SystemExit("usage: /%s <id> [note]" % verb)
+        body = {"by": USER}
+        if a[1:]:
+            body["note"] = " ".join(a[1:])
+        x = self.api.call("POST", "/approvals/%s/%s" % (a[0], verb), body)
+        print("%s: %s" % (a[0], clip(x.get("status") or x, 200)))
+
+    def cmd_approve(self, a):
+        self.decide("approve", a)
+
+    def cmd_reject(self, a):
+        self.decide("reject", a)
+
+    def cmd_templates(self, a):
+        table([(t.get("id"), clip(t.get("description") or "", 80)) for t in self.api.call("GET", "/templates")
+               .get("templates", [])], head=("template", "description"))
+
+    def cmd_create(self, a):
+        if len(a) < 2:
+            raise SystemExit("usage: /create <template> <id> [name=value ...]")
+        vars_ = dict(v.split("=", 1) for v in a[2:] if "=" in v)
+        x = self.api.call("POST", "/templates/%s/instances" % a[0], {"instances": [{"id": a[1], "vars": vars_}]})
+        print(clip(x, 300))
+
+    def cmd_stats(self, a):
+        x = self.api.call("GET", "/stats", query={"window": a[0] if a else "24h"})
+        t = x.get("totals") or {}
+        print("totals:", ", ".join("%s=%s" % (k, v) for k, v in t.items() if not isinstance(v, (dict, list))))
+        rows = sorted(x.get("instances", []), key=lambda i: -(i.get("runs") or 0))
+        table([(i["id"], i.get("runs"), i.get("fast"), i.get("deep"),
+                "%d%%" % round(100 * (i.get("local_share") or 0)),
+                (i.get("quality") or {}).get("unfounded_value")) for i in rows if i.get("runs")],
+              head=("instance", "runs", "fast", "deep", "local", "unfounded"))
+
+    def cmd_whoami(self, a):
+        x = self.api.call("GET", "/whoami")
+        print(", ".join("%s=%s" % (k, v) for k, v in x.items()))
+
+    def cmd_cluster(self, a):
+        x = self.api.call("GET", "/cluster")
+        if not x.get("clustered"):
+            print("%s runs alone (no EAGENT_CLUSTER)" % x.get("node")); return
+        table([(("*" if n["node"] == x["node"] else " ") + n["node"], "up" if n.get("up") else "DOWN",
+                n.get("instances_count"), "%s/%s" % (n.get("model_inflight"), n.get("model_slots")),
+                "%s/%s" % (n.get("jobs_running"), n.get("job_slots")),
+                "%.1f/%s" % (n.get("load1") or 0, n.get("cpus")),
+                "%s GB" % round((n.get("mem_available_mb") or 0) / 1024), n.get("model"), "%.2f" % n.get("score", 0))
+               for n in x.get("nodes", [])],
+              head=("node", "state", "instances", "model calls", "jobs", "load/cpus", "mem free", "model", "score"))
+        print(dim("(* this node; lower score = more room; the next new instance goes to %s)" % x.get("next_instance_on")))
+
+    def cmd_top(self, a):
+        top(self.api, float(a[0]) if a else 2.0)
+
+    def cmd_status(self, a):
+        print(status_line(self.api, long=True))
+
+    # without an instance
+    def cmd_prove(self, a):
+        text = " ".join(a)
+        st, _, lem = text.partition(" -- ")
+        if not st.strip():
+            raise SystemExit("usage: /prove <statement> [-- lemma; lemma]")
+        body = {"statement": st.strip(), "counterexample": True}
+        if lem.strip():
+            body["lemmas"] = [l.strip() for l in lem.split(";") if l.strip()]
+        print(dim("(lean-check is searching …)"))
+        v = self.api.call("POST", "/prove", body, timeout=400)
+        print("valid" if v.get("verified") else "not proved" + (" (%s)" % v["reason"] if v.get("reason") else ""))
+        for k in ("statements", "proof", "counterexample", "goals_left", "errors"):
+            if v.get(k):
+                print("  %-14s %s" % (k, clip(v[k], 400)))
+
+    def cmd_run(self, a):
+        if not a:
+            raise SystemExit("usage: /run <python|erlang|elixir|lua|shell> [file]")
+        code = open(os.path.expanduser(a[1])).read() if len(a) > 1 else read_program()
+        r = self.api.call("POST", "/run_code", {"language": a[0], "code": code}, timeout=120)
+        if r.get("error"):
+            print("error:", r["error"])
+        else:
+            sys.stdout.write(r.get("output", ""))
+            if r.get("output") and not r["output"].endswith("\n"):
+                print()
+            print(dim("(exit %s, %s ms, in eagent's sandbox)" % (r.get("exit_status"), r.get("ms"))))
+
+    def run(self, line):
+        """A command line (with or without its slash), or a question."""
+        if not line.startswith("/"):
+            return self.ask(line)
+        try:
+            parts = shlex.split(line[1:])
+        except ValueError:
+            parts = line[1:].split()
+        if not parts:
+            return
+        name, args = parts[0], parts[1:]
+        if name in ("prove", "bad"):                  # free text: keep it as typed
+            args = line[1:].split(None, 1)[1:] and [line[1:].split(None, 1)[1]] or []
+        f = getattr(self, "cmd_" + name, None)
+        if not f:
+            print("unknown command /%s; /help" % name); return
+        f(args)
+
+
+def prompt(api):
+    os.makedirs(CONF, exist_ok=True)
+    try:
+        readline.read_history_file(HISTORY)
+    except OSError:
+        pass
+    insts = api.instances()
+    s = Session(api, os.environ.get("EAGENT_INSTANCE") or (insts[0]["id"] if insts else None))
+    print("eagent at %s: %d instances. /help for commands." % (api.url, len(insts)))
+    while True:
+        try:
+            line = input("eagent:%s> " % (s.cur or "-")).strip()
+        except (EOFError, KeyboardInterrupt):
+            print(); break
+        if not line:
+            continue
+        if line in ("/quit", "/exit"):
+            break
+        try:
+            s.run(line)
+        except SystemExit as e:
+            print(e)
+        except (OSError, ValueError) as e:
+            print("error:", e)
+    try:
+        readline.write_history_file(HISTORY)
+    except OSError:
+        pass
+
+
+def status_line(api, long=False):
+    try:
+        h = api.call("GET", "/health", timeout=5)
+        n = len(api.alerts())
+    except SystemExit:
+        return "eagent: down" if long else "eagent:✗"
+    ok = h.get("status") == "ok"
+    try:
+        c = api.call("GET", "/cluster", timeout=5)
+        live = [x for x in c.get("nodes", []) if x.get("up")]
+        nodes = " %d/%d nodes" % (len(live), len(c["nodes"])) if c.get("clustered") else ""
+        # the status line: each node's load as one bar (its score), a down node as ✗
+        loads = " ⛁" + " ".join("%s%s" % (short_node(x["node"]), spark(x.get("score")) if x.get("up") else "✗")
+                                for x in c.get("nodes", [])) if c.get("clustered") else ""
+    except SystemExit:
+        nodes = loads = ""                              # a team's token: no cluster view
+    if long:
+        return "eagent at %s: %s, up %d min, %d open alert(s)%s" % (api.url, "ok" if ok else h.get("status"),
+                                                                     h.get("uptime_ms", 0) // 60000, n, nodes)
+    return "eagent:%s%s%s" % ("✓" if ok else "!", loads, " %d⚠" % n if n else "")
+
+
+def main():
+    api = Api()
+    a = sys.argv[1:]
+    inst = os.environ.get("EAGENT_INSTANCE")
+    if len(a) >= 2 and a[0] in ("-i", "--instance"):
+        inst, a = a[1], a[2:]
+    if not a:
+        return prompt(api)
+    if a[0] in ("-h", "--help", "help"):
+        print(__doc__.strip()); print(); print(HELP); return
+    if a[0] == "status":
+        print(status_line(api, long="--long" in a)); return
+    s = Session(api, inst)
+    s.oneshot = True
+    if a[0] == "ask":
+        if len(a) < 3:
+            raise SystemExit('usage: eagent ask <id> "question"')
+        s.cur = a[1]
+        return s.ask(" ".join(a[2:]), show=False)
+    if not hasattr(s, "cmd_" + a[0]):
+        print(__doc__.strip()); sys.exit(2)
+    if a[0] in ("prove", "bad"):
+        return getattr(s, "cmd_" + a[0])([" ".join(a[1:])] if a[1:] else [])
+    getattr(s, "cmd_" + a[0])(a[1:])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError) as e:
+        raise SystemExit("eagent: %s" % e)

@@ -1,0 +1,3 @@
+# each card's copy of the project
+work/*
+!work/.gitkeep
