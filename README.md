@@ -1,6 +1,7 @@
 # Antodon
 
-Security for Ubuntu servers (22.04 and later): it watches the server's logs
+**An [eAgent](https://github.com/quanterall/eagent)-based security agent for
+Ubuntu servers** (22.04 and later): it watches the server's logs
 and configuration, detects attacks, blocks attackers in its own firewall
 table, and tells its owner what needs them, on the console, by mail or in a
 chat on their phone. One agent per part of the server (SSH, accounts, the
