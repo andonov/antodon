@@ -8,13 +8,17 @@ if [ "$1" = configure ]; then
     # system user, no login, reads the logs. Never a person's account: a
     # server can have a person called antodon (found on the first real
     # install, where the package took that account over).
+    # useradd, not adduser: Ubuntu 22.04's adduser refuses a name starting
+    # with "_" (its NAME_REGEX); 24.04's accepts it (found by the install test
+    # on 22.04: the package did not install there)
     U=_antodon
+    if ! getent group "$U" >/dev/null; then groupadd --system "$U"; fi
     if ! getent passwd "$U" >/dev/null; then
-        adduser --system --group --home /var/lib/antodon --no-create-home --shell /usr/sbin/nologin \
-                --gecos "Antodon security service" "$U" >/dev/null
+        useradd --system --gid "$U" --home-dir /var/lib/antodon --no-create-home --shell /usr/sbin/nologin \
+                --comment "Antodon security service" "$U"
     fi
     for g in systemd-journal adm; do
-        getent group "$g" >/dev/null && adduser "$U" "$g" >/dev/null 2>&1 || true
+        getent group "$g" >/dev/null && usermod -a -G "$g" "$U" || true
     done
 
     install -d -o root -g "$U" -m 0750 /etc/antodon

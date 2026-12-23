@@ -22,11 +22,15 @@ DIRTY=$([ -n "$(git -C "$ROOT" status --porcelain 2>/dev/null)" ] && echo .dirty
 # and kept the older package, 2026-12-20)
 VERSION="${1:-0.1.0~r0.$(date -u +%Y%m%d.%H%M).$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo local)$DIRTY}"
 mkdir -p "$ROOT/_build/pkg"
-if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  case "$IMAGE" in
-    *:bookworm) docker build -t "$IMAGE" -f "$ROOT/packaging/build/Dockerfile.bookworm" "$ROOT/packaging/build" ;;
-    *) docker build -t "$IMAGE" "$ROOT/packaging/build" ;;
-  esac
+# the image is rebuilt when its Dockerfile changed (a cached image from an
+# older Dockerfile built a package without the companion: no Go in it)
+case "$IMAGE" in
+  *:bookworm) DOCKERFILE="$ROOT/packaging/build/Dockerfile.bookworm" ;;
+  *) DOCKERFILE="$ROOT/packaging/build/Dockerfile" ;;
+esac
+SUM=$(sha256sum "$DOCKERFILE" | cut -c1-16)
+if [ "$(docker image inspect -f '{{index .Config.Labels "antodon.dockerfile"}}' "$IMAGE" 2>/dev/null)" != "$SUM" ]; then
+  docker build --label "antodon.dockerfile=$SUM" -t "$IMAGE" -f "$DOCKERFILE" "$ROOT/packaging/build"
 fi
 
 CID=$(docker create ${ANTODON_BUILD_LIMITS:-} -e VERSION="$VERSION" -v antodon-build-cache:/work "$IMAGE" bash /src/packaging/build-deb.sh)

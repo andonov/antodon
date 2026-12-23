@@ -21,7 +21,7 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: erlef/setup-beam@v1
         with:
           otp-version: "27"
@@ -29,9 +29,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version: "1.24.13"
+          cache-dependency-path: tools/peer/go.sum
       - name: tools
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q apparmor-utils
@@ -43,11 +44,12 @@ jobs:
     needs: check
     if: github.event_name == 'push'
     strategy:
+      fail-fast: false            # each architecture reports its own result
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: build the package
         run: packaging/build.sh          # the Ubuntu 22.04 baseline image: the package runs on 22.04 and later
       - name: install and check it on Ubuntu 22.04 and 24.04

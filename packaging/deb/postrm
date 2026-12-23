@@ -14,9 +14,12 @@ case "$1" in
     purge)
         command -v nft >/dev/null 2>&1 && nft delete table inet antodon 2>/dev/null || true
         rm -rf /var/lib/antodon /var/lib/antodon-helper /etc/antodon
-        # only the package's own system user (deluser --system leaves anyone else)
-        if getent passwd _antodon >/dev/null; then deluser --system _antodon >/dev/null 2>&1 || true; fi
-        if getent group _antodon >/dev/null; then delgroup --system _antodon >/dev/null 2>&1 || true; fi
+        # only the package's own system user: a system uid (below 1000), never a
+        # person's (userdel, not deluser: 22.04's refuses names starting with "_")
+        uid=$(getent passwd _antodon | cut -d: -f3)
+        if [ -n "$uid" ] && [ "$uid" -lt 1000 ]; then userdel _antodon >/dev/null 2>&1 || true; fi
+        gid=$(getent group _antodon | cut -d: -f3)
+        if [ -n "$gid" ] && [ "$gid" -lt 1000 ]; then groupdel _antodon >/dev/null 2>&1 || true; fi
         [ -d /run/systemd/system ] && systemctl daemon-reload || true
         ;;
 esac
