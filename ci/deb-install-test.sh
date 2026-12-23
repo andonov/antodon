@@ -55,7 +55,8 @@ for IMG in "${IMAGES[@]}"; do
     ps -o user=,args= -C beam.smp | grep -q "^_antodon .*/usr/lib/antodon/erts-" || fail "node not _antodon on the bundled Erlang: $(ps -o user=,args= -C beam.smp)"
     ok "node up as _antodon on the bundled Erlang ($(ls -d /usr/lib/antodon/erts-*))"
     for i in $(seq 1 30); do
-      n=$(curl -sf -H "Authorization: Bearer $T1" http://127.0.0.1:9440/api/v1/instances | grep -o "\"id\":" | wc -l)
+      # (|| true: under pipefail an early, empty answer would end the script before the retry)
+      n=$(curl -sf -H "Authorization: Bearer $T1" http://127.0.0.1:9440/api/v1/instances | grep -o "\"id\":" | wc -l || true)
       [ "$n" -ge 6 ] && break; sleep 1; done
     [ "$n" -eq 6 ] || fail "agents: $n"
     ok "six component agents, the token from cli.token accepted"
